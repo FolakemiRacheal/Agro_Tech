@@ -1,0 +1,6 @@
+gcc
+gettext
+gnupg
+lsb-release
+procps
+wget

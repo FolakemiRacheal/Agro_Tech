@@ -1,0 +1,199 @@
+volumes:
+  db_data:
+    name: fortunefact_db_data
+  static_data:
+    name: fortunefact_static_data
+  media_data:
+    name: fortunefact_media_data
+  redis_data:
+    name: fortunefact_redis_data
+services:
+  db:
+    image: postgis/postgis:16-3.4-alpine
+    hostname: postgis
+    environment:
+      POSTGRES_USER: ${APP_PGUSER}
+      POSTGRES_PASSWORD: ${APP_PGPASSWORD}
+      PGUSER: ${APP_PGUSER}
+      PGPASSWORD: ${APP_PGPASSWORD}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  server:
+    env_file: .env
+    image: fortunefact
+    build:
+      context: .
+      dockerfile: dev.Dockerfile
+    stdin_open: true
+    tty: true
+    environment:
+      # Database settings
+      PGHOST: ${APP_PGHOST:-db}
+      PGPORT: ${APP_PGPORT:-5432}
+      PGUSER: ${APP_PGUSER}
+      PGPASSWORD: ${APP_PGPASSWORD}
+      DB_NAME: ${APP_DB_NAME}
+
+      #email settings
+      EMAIL_HOST: ${EMAIL_HOST:-}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      
+
+      # Django settings
+      ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD}
+      DJANGO_HTTP_ENABLED: "yes"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-}
+      LOGGING_FORMATTER: verbose
+
+      # Local settings
+      PYTHONPYCACHEPREFIX: "/var/tmp/cache/cpython/"
+      DEBUG_TOOLBAR_ENABLED: ${DEBUG_TOOLBAR_ENABLED:-}
+      FAIL_FAST: ${FAIL_FAST:-}
+
+      ##
+      DO_SPACE_ACCESS_KEY: ${DO_SPACE_ACCESS_KEY}
+      DO_SPACE_SECRET_KEY: ${DO_SPACE_SECRET_KEY}
+      ##
+      SHIPBUBBLE_API_KEY: ${SHIPBUBBLE_API_KEY}
+
+      ## Celery Configuration
+      CELERY_BROKER: redis://redis:6379/0
+      CELERY_BACKEND: redis://redis:6379/0
+      
+    
+    volumes:
+      - .:/code/
+      # static content
+      - static_data:/var/www/static
+
+      - media_data:/var/www/media
+    ports:
+      - 8000:8000
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8000/health || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  celery:
+    env_file: .env
+    build:
+      context: .
+      dockerfile: dev.Dockerfile
+    
+    command: ["run_celery"]
+
+    volumes:
+      - .:/code/
+      # static content
+      - static_data:/var/www/static
+    environment:
+      # Database settings
+      PGHOST: ${APP_PGHOST:-db}
+      PGPORT: ${APP_PGPORT:-5432}
+      PGUSER: ${APP_PGUSER}
+      PGPASSWORD: ${APP_PGPASSWORD}
+      DB_NAME: ${APP_DB_NAME}
+
+      #email settings
+      EMAIL_HOST: ${EMAIL_HOST:-}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+     
+      # Django settings
+      ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD}
+      DJANGO_HTTP_ENABLED: "yes"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-}
+      LOGGING_FORMATTER: verbose
+
+      # Local settings
+      PYTHONPYCACHEPREFIX: "/var/tmp/cache/cpython/"
+      DEBUG_TOOLBAR_ENABLED: ${DEBUG_TOOLBAR_ENABLED:-}
+      FAIL_FAST: ${FAIL_FAST:-}
+      ##
+      DO_SPACE_ACCESS_KEY: ${DO_SPACE_ACCESS_KEY}
+      DO_SPACE_SECRET_KEY: ${DO_SPACE_SECRET_KEY} 
+      ##
+      SHIPBUBBLE_API_KEY: ${SHIPBUBBLE_API_KEY}
+
+      ## 
+      CELERY_BROKER: redis://redis:6379/0
+      CELERY_BACKEND: redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  flower:
+    env_file: .env  
+    image: fortunefact-flower
+    build:
+      context: .
+      dockerfile: dev.Dockerfile
+    command: ["run_flower"]
+    ports:
+      - "5555:5555"
+    environment:
+      # Database settings
+      PGHOST: ${APP_PGHOST:-db}
+      PGPORT: ${APP_PGPORT:-5432}
+      PGUSER: ${APP_PGUSER}
+      PGPASSWORD: ${APP_PGPASSWORD}
+      DB_NAME: ${APP_DB_NAME}
+
+      #email settings
+      EMAIL_HOST: ${EMAIL_HOST:-}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+     
+      # Django settings
+      ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD}
+      DJANGO_HTTP_ENABLED: "yes"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-}
+      LOGGING_FORMATTER: verbose
+
+      # Local settings
+      PYTHONPYCACHEPREFIX: "/var/tmp/cache/cpython/"
+      DEBUG_TOOLBAR_ENABLED: ${DEBUG_TOOLBAR_ENABLED:-}
+      FAIL_FAST: ${FAIL_FAST:-}
+      ##
+      DO_SPACE_ACCESS_KEY: ${DO_SPACE_ACCESS_KEY}
+      DO_SPACE_SECRET_KEY: ${DO_SPACE_SECRET_KEY} 
+      ##
+      SHIPBUBBLE_API_KEY: ${SHIPBUBBLE_API_KEY}
+
+      CELERY_BROKER: redis://redis:6379/0
+      CELERY_BACKEND: redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5555/api/workers | grep -q 'ok'"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
