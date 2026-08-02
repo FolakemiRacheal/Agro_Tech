@@ -1,18 +1,10 @@
-FROM alpine AS app_res
-WORKDIR /tmp
-COPY ./.git /tmp/.git
-
-FROM python:3.12-slim-bookworm
-ENV PIP_DEFAULT_TIMEOUT=1000
-
-
-LABEL description="Kaloon & Bloom, One stop site for beautiful outfits" \
-      name="Kaloon & Bloom" \
-      author="Script Desk"
+﻿FROM python:3.12-slim-bookworm
 
 WORKDIR /code/
-ENTRYPOINT ["/code/entrypoint.sh"]
-CMD ["start_prod"]
+
+ENTRYPOINT ["/entrypoint.sh"]
+
+CMD ["start_uwsgi"]
 
 ENV APP_UID="app"
 ENV APP_RUN_DIR="/var/run/${APP_UID}/"
@@ -21,26 +13,33 @@ ENV UV_CACHE_DIR="${APP_RUN_DIR}/.cache/uv"
 ENV VIRTUAL_ENV="${APP_RUN_DIR}venv"
 ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
 
-COPY ./docker/setup /tmp/
-RUN chmod +x /tmp/*.sh
-
-# STURDY INSTALL LOGIC FOR SLOW CONNECTIONS
-# We install them here so the scripts don't have to
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc gettext gnupg lsb-release procps wget && \
-    export SKIP_APT_INSTALL=1 && \
-    /tmp/setup.sh && \
-    /tmp/setup-psql.sh && \
-    rm -rf /var/lib/apt/lists/*
+    lsb-release \
+    wget \
+    gnupg \
+    ca-certificates \
+    gdal-bin \
+    libgdal-dev \
+    python3-gdal \
+    binutils \
+    libproj-dev \
+    libgeos-dev
 
-COPY ./app/pip/* /tmp/
-RUN pip install -q -f /tmp/ -r /tmp/requirements.txt && \
-    /tmp/cleanup.sh && \
+COPY ./docker/setup /tmp/
+RUN chmod +x /tmp/*.sh && \
+    /tmp/setup.sh && \
+    /tmp/setup-psql.sh
+
+COPY ./pip/* /tmp/
+RUN python3 -m pip install uv && \
+    uv pip install -q -r /tmp/requirements.txt && \
+    (cp /tmp/cleanup.sh /usr/local/bin/cleanup.sh || true) && \
     rm -rf /tmp/*
 
-COPY ./app /code/
+COPY --chmod=755 entrypoint.sh /entrypoint.sh
 
-# Now these files will be exactly where the command expects them
-RUN mkdir -p /code/logs && chmod +x /code/entrypoint.sh /code/manage.py
+COPY --chown=app:app manage.py /code/manage.py
+COPY --chown=app:app ./app /code/app/
 
-EXPOSE 8000
+RUN mkdir -p /code/logs /code/static && \
+    chmod +x /entrypoint.sh /code/manage.py

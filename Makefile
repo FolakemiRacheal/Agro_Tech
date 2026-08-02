@@ -1,84 +1,26 @@
-# ------------------------------------------------------------------------------
-# IMPORTANT NOTE:
-# This file requires tabs to work properly, do not substitute them with spaces.
-# ------------------------------------------------------------------------------
+.PHONY: init start_uwsgi start_dev start test pip_freeze
 
-SHELL := /bin/bash
+# Set up the production system by collecting static files and applying migrations
+init:
+	python manage.py collectstatic --noinput
+	python manage.py migrate --noinput
 
+# Start the application using the high-performance uWSGI production web server
+start_uwsgi:
+	uwsgi --ini docker/uwsgi.ini
 
-prepare:
-	./scripts/secrets.sh
+# Start the local Django development server (restricted from production usage)
+start_dev:
+	python manage.py runserver 0.0.0.0:8000
 
+# Initialize system settings and immediately boot up the production uWSGI server
+start: init start_uwsgi
 
-build-prod-server:
-	docker compose -f docker-compose.deploy.yml build app
+# Execute the project automated test suite via pytest
+test:
+	pytest
 
-
-serve-prod-server:
-	docker compose -f docker-compose.deploy.yml up -d
-
-server-down:
-	docker compose down
-
-build-dev-server:
-	docker compose build
-
-serve-dev-server:
-	docker compose up -d 
-
-stop:
-	docker compose down
-
-test-lint: lint
-	docker compose run --rm --no-deps server test_lint
-
-
-
-lint:
-	pre-commit run --all-files
-
-
-format-server:
-	docker compose run --rm --no-deps server python -m ruff format
-
-
-
-# Django commands
-start-app:
-	docker compose run --rm server manage startapp $(app)
-
-
-
-db-prepare:
-	docker compose up -d db && \
-	docker compose run --rm --no-deps server manage makemigrations
-
-db-migrate:
-	docker compose up -d db && \
-	docker compose run --rm --no-deps server manage migrate
-
-db-backup:
-	docker compose up -d db && \
-	docker compose run --rm --no-deps server backup_db
-
-db-restore:
-	docker compose up -d db && \
-	docker compose run --rm --no-deps server restore_dump
-
-
-
-db-prepare-prod:
-	docker compose up -d db && \
-	docker compose run --rm --no-deps app manage makemigrations
-
-db-migrate-prod:
-	docker compose up -d db && \
-	docker compose run --rm --no-deps app manage migrate
-
-db-backup-prod:
-	docker compose up -d db && \
-	docker compose -f docker-compose.deploy.yml run --rm --no-deps app backup_db
-
-db-restore-prod:
-	docker compose up -d db && \
-	docker compose -f docker-compose.deploy.yml run --rm --no-deps app restore_dump
+# Freeze installed python dependencies accurately into the production requirements file
+pip_freeze:
+	pip freeze > pip/requirements.prod.txt
+	@echo "Successfully frozen current dependencies into pip/requirements.prod.txt"

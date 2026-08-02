@@ -1,4 +1,4 @@
-volumes:
+﻿volumes:
   db_data:
     name: fortunefact_db_data
   static_data:
@@ -14,11 +14,14 @@ volumes:
 
 services:
   db:
-    image: postgres:16-alpine
+
+    image: postgis/postgis:16-3.4-alpine
     hostname: postgres
     environment:
       POSTGRES_USER: ${APP_PGUSER}
       POSTGRES_PASSWORD: ${APP_PGPASSWORD}
+
+      POSTGRES_DB: ${APP_DB_NAME}
       PGUSER: ${APP_PGUSER}
       PGPASSWORD: ${APP_PGPASSWORD}
     volumes:
@@ -48,39 +51,35 @@ services:
     stdin_open: true
     tty: true
     environment:
-      # Database settings
+
       PGHOST: ${APP_PGHOST:-db}
       PGPORT: ${APP_PGPORT:-5432}
       PGUSER: ${APP_PGUSER}
       PGPASSWORD: ${APP_PGPASSWORD}
       DB_NAME: ${APP_DB_NAME}
 
-      #email settings
       EMAIL_HOST: ${EMAIL_HOST:-}
       EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
 
-      # Django settings
       ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD}
       DJANGO_HTTP_ENABLED: "yes"
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-}
       LOGGING_FORMATTER: verbose
       
-      # Storage
+
       DO_SPACE_ACCESS_KEY: ${DO_SPACE_ACCESS_KEY}
       DO_SPACE_SECRET_KEY: ${DO_SPACE_SECRET_KEY}
       
-      # Shipping
+
       SHIPBUBBLE_API_KEY: ${SHIPBUBBLE_API_KEY}
 
-      ## Celery Configuration
       CELERY_BROKER: redis://redis:6379/0
       CELERY_BACKEND: redis://redis:6379/0
 
-      # Local settings
       PYTHONPYCACHEPREFIX: "/var/tmp/cache/cpython/"
     volumes:
       - ./app/:/code/
-      # static content
+
       - static_data:/var/www/static
       - media_data:/var/www/media
     ports:
@@ -108,28 +107,25 @@ services:
     environment:
       APP_DOMAIN: ${APP_DOMAIN}
       APP_HOST: app
-      # Database settings
+
       PGHOST: ${APP_PGHOST:-db}
       PGPORT: ${APP_PGPORT:-5432}
       PGUSER: ${APP_PGUSER}
       PGPASSWORD: ${APP_PGPASSWORD}
       DB_NAME: ${APP_DB_NAME}
 
-      #email settings
       EMAIL_HOST: ${EMAIL_HOST:-}
       EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
 
-      # Django settings
       ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD}
       DJANGO_HTTP_ENABLED: "yes"
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-}
       LOGGING_FORMATTER: verbose
 
-      # Storage
       DO_SPACE_ACCESS_KEY: ${DO_SPACE_ACCESS_KEY}
       DO_SPACE_SECRET_KEY: ${DO_SPACE_SECRET_KEY}
       
-      # Shipping
+
       SHIPBUBBLE_API_KEY: ${SHIPBUBBLE_API_KEY}
 
     volumes:
@@ -148,34 +144,31 @@ services:
 
     volumes:
       - ./app/:/code/
-      # static content
+
       - static_data:/var/www/static
     environment:
-      # Database settings
+
       PGHOST: ${APP_PGHOST:-db}
       PGPORT: ${APP_PGPORT:-5432}
       PGUSER: ${APP_PGUSER}
       PGPASSWORD: ${APP_PGPASSWORD}
       DB_NAME: ${APP_DB_NAME}
 
-      #email settings
       EMAIL_HOST: ${EMAIL_HOST:-}
       EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
 
-      # Django settings
       ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD}
       DJANGO_HTTP_ENABLED: "yes"
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-}
       LOGGING_FORMATTER: verbose
       
-      # Storage
+
       DO_SPACE_ACCESS_KEY: ${DO_SPACE_ACCESS_KEY}
       DO_SPACE_SECRET_KEY: ${DO_SPACE_SECRET_KEY}
       
-      # Shipping
+
       SHIPBUBBLE_API_KEY: ${SHIPBUBBLE_API_KEY}
 
-      # Local settings
       PYTHONPYCACHEPREFIX: "/var/tmp/cache/cpython/"
       DEBUG_TOOLBAR_ENABLED: ${DEBUG_TOOLBAR_ENABLED:-}
       FAIL_FAST: ${FAIL_FAST:-}
@@ -197,33 +190,31 @@ services:
     ports:
       - "5555:5555"
     environment:
-      # Database settings
+
       PGHOST: ${APP_PGHOST:-db}
       PGPORT: ${APP_PGPORT:-5432}
       PGUSER: ${APP_PGUSER}
       PGPASSWORD: ${APP_PGPASSWORD}
       DB_NAME: ${APP_DB_NAME}
 
-      #email settings
       EMAIL_HOST: ${EMAIL_HOST:-}
       EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
      
-      # Django settings
+
       ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD}
       DJANGO_HTTP_ENABLED: "yes"
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-}
       LOGGING_FORMATTER: verbose
 
-      # Local settings
       PYTHONPYCACHEPREFIX: "/var/tmp/cache/cpython/"
       DEBUG_TOOLBAR_ENABLED: ${DEBUG_TOOLBAR_ENABLED:-}
       FAIL_FAST: ${FAIL_FAST:-}
       
-      # Storage
+
       DO_SPACE_ACCESS_KEY: ${DO_SPACE_ACCESS_KEY}
       DO_SPACE_SECRET_KEY: ${DO_SPACE_SECRET_KEY}
       
-      # Shipping
+
       SHIPBUBBLE_API_KEY: ${SHIPBUBBLE_API_KEY}
 
       CELERY_BROKER: redis://redis:6379/0

@@ -42,8 +42,13 @@ RUN python3 -m pip install uv && \
     (cp /tmp/cleanup.sh /usr/local/bin/cleanup.sh || true) && \
     rm -rf /tmp/*
 
-# 4. Copy entrypoint to / (root) — safe from the /code/ volume mount
+## Copy entrypoint to the root path outside /code/ so volume mounts don't hide it
 COPY --chmod=755 entrypoint.sh /entrypoint.sh
 
-# 5. Copy app code (will be overridden by volume in dev, but good for prod)
-COPY --chown=${APP_UID}:${APP_UID} ./app ./
+# Copy manage.py and application files into the working directory
+COPY --chown=app:app manage.py /code/manage.py
+COPY --chown=app:app ./app /code/app/
+
+# Create necessary directories and set permissions safely
+RUN mkdir -p /code/logs /code/static && \
+    chmod +x /entrypoint.sh /code/manage.py
