@@ -124,6 +124,86 @@ def list_harvests(request):
 # ═══════════════════════════════════════════════════════════════
 #  GET / UPDATE ONE HARVEST  —  GET/PATCH /api/farms/<id>/
 # ═══════════════════════════════════════════════════════════════
-# @api_view(["GET","PATCH"])
-# @permission_classes([IsAuthenticated])
-# def harvest_details(request, pk):
+@api_view(["GET","PATCH"])
+@permission_classes([IsAuthenticated])
+def harvest_details(request, pk):
+    try:
+        farm = Farm.objects.get(pk=pk, farmer=request.user.profile)
+
+    except Farm.DoesNotExist:
+        return Response({
+            "success": False,
+            "message": "Harvest not found"
+            },
+            status=status.HTTP_404_NOT_FOUND
+        )
+
+    if request.method == "GET":
+        serializer = FarmDetailSerializer(farm)
+        return Response({
+            "succes": True,
+            "farm": serializer.data
+        }) 
+
+    serializer = FarmSerializer(
+        farm,
+        data = request.data,
+        partial = True,
+        context = {"farmer":request.user.profile}
+    )
+
+    if not serializer.is_valid():
+        return Response({
+            "success": False,
+            "errors": serializer.errors
+        },
+            status=status.HTTP_400_BAD_REQUEST)
+
+    farm_updated =serializer.save()
+
+    if "pickup_time" in request.data:
+        weather = get_weather_risk(
+            location=farm_updated.location,
+            date=farm_updated.harvest_date
+        )
+
+    else:
+        weather ={}
+        return Response({
+            "success": True,
+            "message": "Harvest updated successfully",
+            "farm": FarmDetailSerializer(farm_updated).data,
+            "weather": weather
+        })
+
+# ═══════════════════════════════════════════════════════════════
+#  CANCEL HARVEST  —  DELETE /api/farms/<id>/
+# ═══════════════════════════════════════════════════════════════
+@api_view(["DELETE"])
+@permission_classes(["IsAuthenticated"])
+def delete_harvest(request, pk):
+    try:
+        farm = Farm.objects.get(pk=pk, farmer=request.user.profile)
+    except Farm.DoesNotExist:
+        return Response({
+            "success":False,
+            "message": "Harvest Not found"
+        }, status=status.HTTP_400_BAD_REQUEST)
+
+    if farm.status == "intransit":
+        return Response({
+            "success": False,
+            "message": "Can Not Delete A Truck that is already in transit, call the driver"
+        },status=status.HTTP_400_BAD_REQUEST)
+
+    farm.status = "cancelled"
+    farm.save(fields_updated=["status","updated_at"])
+
+    return Response({
+        "success": True,
+        "message": "Harvest Cancelled Successfully"
+    })
+    
+    
+    
+        
