@@ -31,7 +31,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # 2. Copy and run setup scripts
 COPY ./docker/setup /tmp/
-RUN chmod +x /tmp/*.sh && \
+RUN sed -i 's/\r//g; 1s/^\xef\xbb\xbf//' /tmp/*.sh && \
+    chmod +x /tmp/*.sh && \
     /tmp/setup.sh && \
     /tmp/setup-psql.sh
 
@@ -44,6 +45,7 @@ RUN python3 -m pip install uv && \
 
 ## Copy entrypoint to the root path outside /code/ so volume mounts don't hide it
 COPY --chmod=755 entrypoint.sh /entrypoint.sh
+RUN sed -i 's/\r//g; 1s/^\xef\xbb\xbf//' /entrypoint.sh
 
 # Copy manage.py and application files into the working directory
 COPY --chown=app:app manage.py /code/manage.py

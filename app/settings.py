@@ -111,6 +111,12 @@ TEMPLATES = [
     },
 ]
 
+
+TOMORROW_IO_API_KEY = os.environ.get("TOMORROW_IO_API_KEY", "")
+NIMET_API_KEY = os.environ.get("NIMET_API_KEY", "")
+OPENWEATHER_API_KEY = os.environ.get("OPENWEATHER_API_KEY", "")
+
+
 WSGI_APPLICATION = "app.wsgi.application"
 
 AUTH_USER_MODEL = "ums.User"
