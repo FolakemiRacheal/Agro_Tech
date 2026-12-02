@@ -1,0 +1,2495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="theme-color" content="#5C3A1E"/>
+<meta name="description" content="Weather-aware harvest and transport coordination for farmers, drivers, and buyers."/>
+<link rel="manifest" href="/static/harvestlink/manifest.webmanifest"/>
+<title>HarvestLink — Smart Agri-Logistics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --soil: #5C3A1E;
+    --soil-light: #8B5A2B;
+    --soil-pale: #F5EDE3;
+    --harvest: #D4841A;
+    --harvest-light: #F0A940;
+    --harvest-pale: #FEF3E2;
+    --leaf: #2D6A4F;
+    --leaf-light: #52B788;
+    --leaf-pale: #D8F3DC;
+    --sky: #264653;
+    --sky-light: #4A90A4;
+    --sky-pale: #E0F2FE;
+    --danger: #C0392B;
+    --danger-pale: #FDEAEA;
+    --warn: #E67E22;
+    --warn-pale: #FEF3E2;
+    --success: #27AE60;
+    --success-pale: #E8F8F0;
+    --white: #FFFAF5;
+    --text: #1A0F00;
+    --text-muted: #6B5740;
+    --border: rgba(92,58,30,0.15);
+    --border-strong: rgba(92,58,30,0.3);
+    --card-bg: #FFFFFF;
+    --page-bg: #FAF5EF;
+    --nav-h: 68px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--page-bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    height: var(--nav-h);
+    background: var(--soil);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2rem;
+    box-shadow: 0 2px 16px rgba(92,58,30,0.25);
+  }
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 1.35rem;
+    color: var(--harvest-light);
+    letter-spacing: -0.02em;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .nav-logo .logo-leaf {
+    width: 32px; height: 32px;
+    background: var(--harvest);
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .nav-logo .logo-leaf::after {
+    content: '';
+    width: 10px; height: 10px;
+    background: var(--soil);
+    border-radius: 50%;
+    transform: rotate(45deg);
+  }
+  .nav-tabs {
+    display: flex; gap: 4px;
+  }
+  .mobile-menu {
+    display: none;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 8px;
+    color: var(--white);
+    padding: 7px 10px;
+    font: inherit;
+    cursor: pointer;
+  }
+  .nav-tab {
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: rgba(255,250,240,0.65);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem; font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .nav-tab:hover { background: rgba(255,255,255,0.1); color: var(--white); }
+  .nav-tab.active {
+    background: var(--harvest);
+    color: var(--soil);
+    font-weight: 600;
+  }
+  .nav-right {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .weather-pill {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 0.8rem;
+    color: var(--white);
+    display: flex; align-items: center; gap: 6px;
+    cursor: pointer;
+  }
+  .weather-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--leaf-light);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+  }
+
+  /* ── PAGES ── */
+  .page { display: none; padding-top: var(--nav-h); min-height: 100vh; }
+  .page.active { display: block; }
+
+  /* ── HERO ── */
+  .hero {
+    background: linear-gradient(135deg, var(--soil) 0%, var(--sky) 100%);
+    padding: 5rem 2rem 4rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 80px;
+    background: var(--page-bg);
+    clip-path: ellipse(55% 100% at 50% 100%);
+  }
+  .hero-tag {
+    display: inline-block;
+    background: rgba(212,132,26,0.25);
+    border: 1px solid var(--harvest);
+    color: var(--harvest-light);
+    font-size: 0.75rem; font-weight: 600;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 5px 14px; border-radius: 20px;
+    margin-bottom: 1.5rem;
+  }
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 800;
+    color: var(--white);
+    line-height: 1.1;
+    margin-bottom: 1rem;
+    max-width: 700px; margin-left: auto; margin-right: auto;
+  }
+  .hero h1 span { color: var(--harvest-light); }
+  .hero p {
+    color: rgba(255,250,240,0.75);
+    font-size: 1.1rem;
+    max-width: 520px; margin: 0 auto 2.5rem;
+    line-height: 1.7;
+  }
+  .hero-ctas { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn-primary {
+    background: var(--harvest);
+    color: var(--soil);
+    border: none;
+    padding: 14px 28px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem; font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 16px rgba(212,132,26,0.4);
+  }
+  .btn-primary:hover { background: var(--harvest-light); transform: translateY(-1px); }
+  .btn-outline {
+    background: transparent;
+    color: var(--white);
+    border: 1.5px solid rgba(255,250,240,0.4);
+    padding: 14px 28px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem; font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-outline:hover { border-color: rgba(255,250,240,0.8); background: rgba(255,255,255,0.08); }
+
+  /* ── STATS ROW ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+    padding: 2.5rem 2rem;
+    max-width: 1100px; margin: 0 auto;
+  }
+  .stat-card {
+    background: var(--card-bg);
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    padding: 1.4rem 1.2rem;
+    text-align: center;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .stat-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(92,58,30,0.1); }
+  .stat-icon {
+    font-size: 2rem; margin-bottom: 8px;
+  }
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.8rem; font-weight: 700;
+    color: var(--soil);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  /* ── SECTION ── */
+  .section {
+    max-width: 1100px; margin: 0 auto;
+    padding: 1.5rem 2rem 3rem;
+  }
+  .section-header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap; gap: 8px;
+  }
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem; font-weight: 700;
+    color: var(--soil);
+  }
+  .section-subtitle {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  /* ── WEATHER BANNER ── */
+  .weather-banner {
+    background: var(--danger-pale);
+    border: 1.5px solid rgba(192,57,43,0.3);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 1.5rem;
+    animation: slideDown 0.4s ease;
+  }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .weather-banner.warn-yellow {
+    background: var(--warn-pale);
+    border-color: rgba(230,126,34,0.35);
+  }
+  .weather-banner.safe {
+    background: var(--success-pale);
+    border-color: rgba(39,174,96,0.3);
+  }
+  .banner-icon { font-size: 1.6rem; flex-shrink: 0; }
+  .banner-text h4 { font-size: 0.95rem; font-weight: 600; color: var(--danger); margin-bottom: 2px; }
+  .weather-banner.warn-yellow .banner-text h4 { color: var(--warn); }
+  .weather-banner.safe .banner-text h4 { color: var(--success); }
+  .banner-text p { font-size: 0.8rem; color: var(--text-muted); }
+  .banner-action {
+    margin-left: auto;
+    background: var(--danger);
+    color: #fff;
+    border: none; border-radius: 8px;
+    padding: 8px 16px; font-size: 0.82rem; font-weight: 600;
+    cursor: pointer; white-space: nowrap;
+    font-family: 'DM Sans', sans-serif;
+    transition: opacity 0.2s;
+  }
+  .banner-action:hover { opacity: 0.85; }
+
+  /* ── CARDS GRID ── */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+  }
+  .harvest-card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    transition: box-shadow 0.25s, transform 0.25s;
+    cursor: pointer;
+  }
+  .harvest-card:hover {
+    box-shadow: 0 10px 32px rgba(92,58,30,0.13);
+    transform: translateY(-2px);
+  }
+  .card-header {
+    padding: 1rem 1.25rem 0.75rem;
+    display: flex; align-items: flex-start; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-crop-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.05rem; font-weight: 700;
+    color: var(--soil);
+    margin-bottom: 2px;
+  }
+  .card-farmer { font-size: 0.8rem; color: var(--text-muted); }
+  .risk-badge {
+    padding: 4px 10px; border-radius: 20px;
+    font-size: 0.72rem; font-weight: 700;
+    letter-spacing: 0.04em; text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .risk-high { background: var(--danger-pale); color: var(--danger); }
+  .risk-med { background: var(--warn-pale); color: var(--warn); }
+  .risk-low { background: var(--success-pale); color: var(--success); }
+  .card-body { padding: 1rem 1.25rem; }
+  .card-meta {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px; margin-bottom: 14px;
+  }
+  .meta-item { }
+  .meta-label { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
+  .meta-value { font-size: 0.92rem; font-weight: 500; color: var(--text); }
+  .card-progress { margin-bottom: 14px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 5px; }
+  .progress-bar { height: 6px; background: var(--border); border-radius: 10px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 10px; transition: width 1s ease; }
+  .fill-leaf { background: var(--leaf-light); }
+  .fill-harvest { background: var(--harvest); }
+  .fill-danger { background: var(--danger); }
+  .card-footer {
+    padding: 0.75rem 1.25rem;
+    background: var(--soil-pale);
+    display: flex; align-items: center; gap: 8px;
+    border-top: 1px solid var(--border);
+  }
+  .weather-icon-sm { font-size: 1.1rem; }
+  .weather-text { font-size: 0.78rem; color: var(--text-muted); }
+  .card-cta {
+    margin-left: auto;
+    background: var(--soil);
+    color: var(--white);
+    border: none; border-radius: 8px;
+    padding: 7px 14px; font-size: 0.8rem; font-weight: 600;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: background 0.2s;
+  }
+  .card-cta:hover { background: var(--soil-light); }
+
+  /* ── FORM PANEL ── */
+  .form-panel {
+    background: var(--card-bg);
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    padding: 2rem;
+    max-width: 680px;
+  }
+  .form-panel h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.3rem; font-weight: 700;
+    color: var(--soil);
+    margin-bottom: 0.4rem;
+  }
+  .form-panel .sub { font-size: 0.87rem; color: var(--text-muted); margin-bottom: 1.8rem; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .form-row.full { grid-template-columns: 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-label { font-size: 0.82rem; font-weight: 600; color: var(--soil); }
+  .form-input, .form-select, .form-textarea {
+    border: 1.5px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.92rem;
+    color: var(--text);
+    background: var(--white);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+    width: 100%;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--harvest);
+    box-shadow: 0 0 0 3px rgba(212,132,26,0.15);
+  }
+  .form-textarea { resize: vertical; min-height: 80px; }
+  .voice-btn {
+    background: var(--leaf-pale);
+    border: 1.5px solid rgba(45,106,79,0.3);
+    border-radius: 10px;
+    padding: 11px 18px;
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.87rem; font-weight: 600; color: var(--leaf);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+    width: 100%;
+    justify-content: center;
+    margin-bottom: 1rem;
+  }
+  .voice-btn:hover { background: var(--leaf-light); color: #fff; }
+  .voice-mic { font-size: 1.2rem; }
+  .weather-check-box {
+    background: var(--harvest-pale);
+    border: 1.5px solid rgba(212,132,26,0.3);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin: 1rem 0;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .wcheck-icon { font-size: 1.5rem; }
+  .wcheck-text { font-size: 0.85rem; color: var(--text-muted); }
+  .wcheck-text strong { color: var(--harvest); display: block; margin-bottom: 2px; font-size: 0.9rem; }
+  .form-submit {
+    background: var(--soil);
+    color: var(--white);
+    border: none; border-radius: 12px;
+    padding: 15px 32px;
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem; font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.2s;
+    letter-spacing: 0.01em;
+  }
+  .form-submit:hover { background: var(--soil-light); transform: translateY(-1px); }
+
+  /* ── DRIVER VIEW ── */
+  .driver-job-list { display: flex; flex-direction: column; gap: 14px; }
+  .driver-job {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.1rem 1.25rem;
+    display: flex; align-items: center; gap: 16px;
+    transition: box-shadow 0.2s;
+    cursor: pointer;
+  }
+  .driver-job:hover { box-shadow: 0 6px 20px rgba(92,58,30,0.1); }
+  .job-verified { flex-shrink: 0; width: 42px; height: 42px; border-radius: 50%; background: var(--success-pale); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+  .job-info { flex: 1; }
+  .job-route { font-weight: 600; font-size: 0.95rem; color: var(--soil); margin-bottom: 3px; }
+  .job-detail { font-size: 0.79rem; color: var(--text-muted); }
+  .job-pay {
+    text-align: right;
+  }
+  .pay-amount { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.1rem; color: var(--leaf); }
+  .pay-dist { font-size: 0.75rem; color: var(--text-muted); }
+  .accept-btn {
+    background: var(--leaf);
+    color: #fff;
+    border: none; border-radius: 8px;
+    padding: 9px 20px; font-size: 0.85rem; font-weight: 600;
+    cursor: pointer; margin-left: 12px;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap;
+    transition: background 0.2s;
+  }
+  .accept-btn:hover { background: var(--leaf-light); }
+
+  /* ── TRACKER / TIMELINE ── */
+  .timeline { position: relative; padding-left: 32px; }
+  .timeline::before {
+    content: '';
+    position: absolute; left: 10px; top: 6px; bottom: 6px;
+    width: 2px; background: var(--border);
+    border-radius: 2px;
+  }
+  .tl-step { position: relative; margin-bottom: 1.5rem; }
+  .tl-dot {
+    position: absolute; left: -26px; top: 2px;
+    width: 20px; height: 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem; font-weight: 700; color: #fff;
+    z-index: 1;
+  }
+  .tl-dot.done { background: var(--leaf); }
+  .tl-dot.active { background: var(--harvest); box-shadow: 0 0 0 4px rgba(212,132,26,0.25); }
+  .tl-dot.pending { background: var(--border-strong); color: var(--text-muted); }
+  .tl-content {}
+  .tl-label { font-weight: 600; font-size: 0.92rem; color: var(--soil); margin-bottom: 2px; }
+  .tl-sub { font-size: 0.78rem; color: var(--text-muted); }
+  .tl-time { font-size: 0.72rem; color: var(--text-muted); float: right; }
+
+  /* ── MAP PLACEHOLDER ── */
+  .map-placeholder {
+    background: linear-gradient(145deg, #E8F5E9, #C8E6C9);
+    border-radius: 16px;
+    border: 1px solid rgba(45,106,79,0.2);
+    height: 220px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .map-placeholder::before {
+    content: '';
+    position: absolute;
+    width: 300px; height: 300px;
+    border: 2px solid rgba(45,106,79,0.15);
+    border-radius: 50%;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .map-placeholder::after {
+    content: '';
+    position: absolute;
+    width: 160px; height: 160px;
+    border: 2px solid rgba(45,106,79,0.2);
+    border-radius: 50%;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .map-pin { font-size: 2rem; z-index: 1; }
+  .map-label { font-size: 0.82rem; color: var(--leaf); font-weight: 600; z-index: 1; }
+  /* Moving truck dot */
+  .truck-dot {
+    position: absolute;
+    width: 14px; height: 14px;
+    background: var(--harvest);
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    animation: moveTruck 5s infinite alternate ease-in-out;
+    z-index: 2;
+  }
+  @keyframes moveTruck {
+    from { top: 60%; left: 25%; }
+    to { top: 35%; left: 60%; }
+  }
+
+  /* ── BUYER FEED ── */
+  .buyer-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+  .buyer-card:hover { box-shadow: 0 6px 20px rgba(92,58,30,0.1); }
+  .buyer-img {
+    height: 140px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 4rem;
+  }
+  .tomato-bg { background: linear-gradient(135deg, #FFF5F5, #FFCCCC); }
+  .maize-bg { background: linear-gradient(135deg, #FFFBF0, #FFE999); }
+  .yam-bg { background: linear-gradient(135deg, #FFF8F0, #FFD9A0); }
+  .cassava-bg { background: linear-gradient(135deg, #F5FFF0, #C8F0A8); }
+  .buyer-body { padding: 1rem 1.25rem; }
+  .buyer-name { font-weight: 700; font-size: 1rem; color: var(--soil); margin-bottom: 4px; font-family: 'Syne', sans-serif; }
+  .buyer-detail { font-size: 0.79rem; color: var(--text-muted); margin-bottom: 10px; }
+  .en-route-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--success-pale); color: var(--success);
+    border-radius: 20px; padding: 3px 10px;
+    font-size: 0.72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .en-route-badge::before {
+    content: '';
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--success);
+    animation: pulse 1.5s infinite;
+  }
+  .price-row {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .price-num { font-family: 'Syne', sans-serif; font-size: 1.15rem; font-weight: 700; color: var(--leaf); }
+  .price-unit { font-size: 0.76rem; color: var(--text-muted); }
+  .preorder-btn {
+    background: var(--harvest);
+    color: var(--soil);
+    border: none; border-radius: 8px;
+    padding: 8px 18px; font-size: 0.82rem; font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+  }
+  .preorder-btn:hover { background: var(--harvest-light); }
+
+  /* ── DASHBOARD METRICS ── */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 14px;
+    margin-bottom: 2rem;
+  }
+  .metric-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .metric-card::after {
+    content: '';
+    position: absolute;
+    top: -20px; right: -20px;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    opacity: 0.06;
+  }
+  .metric-card.m-soil::after { background: var(--soil); }
+  .metric-card.m-leaf::after { background: var(--leaf); }
+  .metric-card.m-harvest::after { background: var(--harvest); }
+  .metric-card.m-danger::after { background: var(--danger); }
+  .metric-icon { font-size: 1.3rem; margin-bottom: 8px; }
+  .metric-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.7rem; font-weight: 800;
+    color: var(--soil);
+    line-height: 1;
+  }
+  .metric-label { font-size: 0.76rem; color: var(--text-muted); margin-top: 4px; }
+  .metric-change {
+    font-size: 0.72rem; font-weight: 600;
+    padding: 2px 8px; border-radius: 20px;
+    display: inline-block; margin-top: 6px;
+  }
+  .ch-up { background: var(--success-pale); color: var(--success); }
+  .ch-down { background: var(--danger-pale); color: var(--danger); }
+
+  /* ── TWO COL LAYOUT ── */
+  .two-col { display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
+  @media (max-width: 768px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* ── ALERTS PANEL ── */
+  .alerts-panel {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .alerts-head {
+    background: var(--soil);
+    padding: 1rem 1.25rem;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .alerts-head h3 { font-family: 'Syne', sans-serif; font-size: 0.95rem; font-weight: 700; color: var(--white); }
+  .badge-count {
+    background: var(--harvest);
+    color: var(--soil);
+    font-size: 0.72rem; font-weight: 800;
+    width: 22px; height: 22px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .alert-item {
+    padding: 0.9rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    display: flex; gap: 10px; align-items: flex-start;
+    transition: background 0.15s;
+    cursor: pointer;
+  }
+  .alert-item:last-child { border-bottom: none; }
+  .alert-item:hover { background: var(--soil-pale); }
+  .alert-dot-wrap { flex-shrink: 0; padding-top: 3px; }
+  .alert-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .ad-danger { background: var(--danger); }
+  .ad-warn { background: var(--warn); }
+  .ad-info { background: var(--sky-light); }
+  .ad-success { background: var(--success); }
+  .alert-msg { font-size: 0.82rem; color: var(--text); line-height: 1.5; }
+  .alert-time { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
+
+  /* ── TABS inside page ── */
+  .inner-tabs { display: flex; gap: 6px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .inner-tab {
+    padding: 8px 20px; border-radius: 8px;
+    border: 1.5px solid var(--border-strong);
+    background: transparent; color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif; font-size: 0.87rem; font-weight: 500;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .inner-tab.active {
+    background: var(--soil);
+    border-color: var(--soil);
+    color: var(--white);
+  }
+  .inner-tab:hover:not(.active) { border-color: var(--soil); color: var(--soil); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ── ROLE SELECTOR ── */
+  .role-selector {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px; margin-bottom: 2rem;
+  }
+  .role-card {
+    background: var(--card-bg);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 1.8rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .role-card:hover { border-color: var(--harvest); transform: translateY(-2px); }
+  .role-card.selected { border-color: var(--soil); background: var(--soil-pale); }
+  .role-emoji { font-size: 2.8rem; margin-bottom: 10px; }
+  .role-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.05rem; color: var(--soil); margin-bottom: 4px; }
+  .role-desc { font-size: 0.8rem; color: var(--text-muted); line-height: 1.5; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--soil);
+    padding: 2.5rem 2rem;
+    text-align: center;
+    margin-top: 3rem;
+  }
+  footer p { color: rgba(255,250,240,0.55); font-size: 0.82rem; }
+  footer strong { color: var(--harvest-light); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(26,15,0,0.6);
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--white);
+    border-radius: 20px;
+    width: 92%; max-width: 520px;
+    max-height: 90vh; overflow-y: auto;
+    padding: 2rem;
+    position: relative;
+    animation: modalIn 0.3s ease;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.95) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .modal-close {
+    position: absolute; top: 16px; right: 16px;
+    background: var(--border); border: none;
+    width: 32px; height: 32px; border-radius: 50%;
+    font-size: 1.1rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-muted); transition: background 0.2s;
+  }
+  .modal-close:hover { background: var(--border-strong); }
+  .modal h2 {
+    font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 700;
+    color: var(--soil); margin-bottom: 0.4rem;
+  }
+  .modal .sub { font-size: 0.84rem; color: var(--text-muted); margin-bottom: 1.5rem; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 300;
+    background: var(--soil);
+    color: var(--white);
+    border-radius: 12px;
+    padding: 14px 20px;
+    font-size: 0.88rem;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 8px 24px rgba(26,15,0,0.3);
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.35s ease;
+    max-width: 340px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast-icon { font-size: 1.2rem; }
+
+  /* ── SCROLL ANIMATION ── */
+  .fade-in {
+    opacity: 0; transform: translateY(16px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+  .fade-in.visible { opacity: 1; transform: translateY(0); }
+
+  /* ── UTILS ── */
+  .flex { display: flex; }
+  .items-center { align-items: center; }
+  .gap-8 { gap: 8px; }
+  .gap-12 { gap: 12px; }
+  .mt-8 { margin-top: 8px; }
+  .mt-16 { margin-top: 16px; }
+  .divider { height: 1px; background: var(--border); margin: 1.5rem 0; }
+
+  @media (max-width: 760px) {
+    nav { padding: 0 1rem; }
+    .nav-tabs { display: none; }
+    .nav-tabs.open {
+      display: flex;
+      position: absolute;
+      top: var(--nav-h);
+      left: 0;
+      right: 0;
+      flex-direction: column;
+      padding: 0.75rem 1rem;
+      background: var(--soil);
+      box-shadow: 0 8px 16px rgba(26,15,0,0.2);
+    }
+    .mobile-menu { display: inline-flex; }
+    .nav-right { gap: 8px; }
+    .weather-pill { display: none; }
+    .nav-logo { font-size: 1.1rem; }
+  }
+
+  @media (max-width: 600px) {
+    .nav-right #sessionLabel { display: none; }
+    .form-row { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 2rem; }
+    .nav-tabs { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <div class="logo-leaf"></div>
+    HarvestLink
+  </div>
+  <div class="nav-tabs" id="primaryNav">
+    <button class="nav-tab active" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="nav-tab" onclick="showPage('farmer')">Farmer</button>
+    <button class="nav-tab" onclick="showPage('driver')">Driver</button>
+    <button class="nav-tab" onclick="showPage('buyer')">Buyer</button>
+    <button class="nav-tab" onclick="showPage('tracker')">Track</button>
+  </div>
+  <div class="nav-right">
+    <span id="sessionLabel" style="color:var(--white);font-size:.8rem;">Not signed in</span>
+    <button class="mobile-menu" type="button" aria-expanded="false" aria-controls="primaryNav" onclick="toggleMobileMenu()">Menu</button>
+    <button class="nav-tab" id="authButton" type="button" onclick="openAuth()">Sign in</button>
+    <button class="nav-tab" id="logoutButton" type="button" onclick="logout()" hidden>Sign out</button>
+    <div class="weather-pill" id="apiStatus" title="API connection status">
+      <span class="weather-dot"></span>API not checked
+    </div>
+  </div>
+</nav>
+
+<!-- ════════════════════ DASHBOARD PAGE ════════════════════ -->
+<div id="page-dashboard" class="page active">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-tag">🌾 Smart Agri-Logistics · Nigeria</div>
+    <h1>Stop Food From Rotting.<br/><span>Connect Farm to Market.</span></h1>
+    <p>HarvestLink connects farmers, transporters, and buyers, with weather risk checks to help you plan reliable pickups.</p>
+    <div class="hero-ctas">
+      <button class="btn-primary" onclick="showPage('farmer')">I'm a Farmer →</button>
+      <button class="btn-outline" onclick="showPage('driver')">I Drive Trucks</button>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-row fade-in">
+    <div class="stat-card">
+      <div class="stat-icon">🚜</div>
+      <div class="stat-num">—</div>
+      <div class="stat-label">Active Harvests</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🚛</div>
+      <div class="stat-num">—</div>
+      <div class="stat-label">Trucks Available</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🌦️</div>
+      <div class="stat-num">—</div>
+      <div class="stat-label">Weather Alerts</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">💰</div>
+      <div class="stat-num">—</div>
+      <div class="stat-label">Food Saved This Week</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">👷</div>
+      <div class="stat-num">—</div>
+      <div class="stat-label">Laborers Matched</div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="section">
+    <div class="two-col">
+
+      <!-- LEFT: Active Harvests -->
+      <div>
+        <!-- Weather Alert Banner -->
+        <div class="weather-banner fade-in">
+          <div class="banner-icon">⛈️</div>
+          <div class="banner-text">
+            <h4>Heavy Rain Alert — Ogbomosho LGA</h4>
+            <p>85% storm probability Friday 10AM. 3 harvests at risk. Rescheduling recommended.</p>
+          </div>
+          <button class="banner-action" onclick="openModal('rescheduleModal')">Reschedule All</button>
+        </div>
+
+        <div class="section-header">
+          <div class="section-title">Active Harvests</div>
+          <div class="section-subtitle">Harvests posted through HarvestLink</div>
+        </div>
+        <div class="cards-grid fade-in" id="harvestCards">
+
+          <!-- Card 1 -->
+          <div class="harvest-card" onclick="openModal('harvestModal')">
+            <div class="card-header">
+              <div>
+                <div class="card-crop-name">🍅 Tomatoes — Ogbomosho</div>
+                <div class="card-farmer">Mallam Ibrahim · 20 baskets</div>
+              </div>
+              <span class="risk-badge risk-high">⚠ High Risk</span>
+            </div>
+            <div class="card-body">
+              <div class="card-meta">
+                <div class="meta-item">
+                  <div class="meta-label">Pickup Date</div>
+                  <div class="meta-value">Fri, Nov 8 · 10:00 AM</div>
+                </div>
+                <div class="meta-item">
+                  <div class="meta-label">Status</div>
+                  <div class="meta-value">🔍 Matching Driver</div>
+                </div>
+                <div class="meta-item">
+                  <div class="meta-label">Destination</div>
+                  <div class="meta-value">Bodija Market, Ibadan</div>
+                </div>
+                <div class="meta-item">
+                  <div class="meta-label">Est. Value</div>
+                  <div class="meta-value">₦180,000</div>
+                </div>
+              </div>
+              <div class="card-progress">
+                <div class="progress-label"><span>Harvest Ready</span><span>75%</span></div>
+                <div class="progress-bar"><div class="progress-fill fill-danger" style="width:75%"></div></div>
+              </div>
+            </div>
+            <div class="card-footer">
+              <span class="weather-icon-sm">⛈️</span>
+              <span class="weather-text">Storm risk Friday — recommend moving to Thursday 7AM</span>
+              <button class="card-cta">Reschedule</button>
+            </div>
+          </div>
+
+          <!-- Card 2 -->
+          <div class="harvest-card" onclick="openModal('harvestModal')">
+            <div class="card-header">
+              <div>
+                <div class="card-crop-name">🌽 Maize — Ilorin</div>
+                <div class="card-farmer">Bola Adeyemi · 50 bags</div>
+              </div>
+              <span class="risk-badge risk-low">✓ Clear</span>
+            </div>
+            <div class="card-body">
+              <div class="card-meta">
+                <div class="meta-item">
+                  <div class="meta-label">Pickup Date</div>
+                  <div class="meta-value">Thu, Nov 7 · 8:00 AM</div>
+                </div>
+                <div class="meta-item">
+                  <div class="meta-label">Status</div>
+                  <div class="meta-value">✅ Driver Assigned</div>
+                </div>
+                <div class="meta-item">
+                  <div class="meta-label">Destination</div>
+                  <div class="meta-value">Kano Central Market</div>
+                </div>
+                <div class="meta-item">
+                  <div class="meta-label">Est. Value</div>
+                  <div class="meta-value">₦420,000</div>
+                </div>
+              </div>
+              <div class="card-progress">
+                <div class="progress-label"><span>Harvest Ready</span><span>100%</span></div>
+                <div class="progress-bar"><div class="progress-fill fill-leaf" style="width:100%"></div></div>
+              </div>
+            </div>
+            <div class="card-footer">
+              <span class="weather-icon-sm">☀️</span>
+              <span class="weather-text">Clear conditions confirmed · Weather verified</span>
+              <button class="card-cta" style="background:var(--leaf)">Track</button>
+            </div>
+          </div>
+
+          <!-- Card 3 -->
+          <div class="harvest-card" onclick="openModal('harvestModal')">
+            <div class="card-header">
+              <div>
+                <div class="card-crop-name">🍠 Yam — Saki</div>
+                <div class="card-farmer">Mrs. Funke Okafor · 80 tubers</div>
+              </div>
+              <span class="risk-badge risk-med">⚡ Medium</span>
+            </div>
+            <div class="card-body">
+              <div class="card-meta">
+                <div class="meta-item">
+                  <div class="meta-label">Pickup Date</div>
+                  <div class="meta-value">Sat, Nov 9 · 6:00 AM</div>
+                </div>
+                <div class="meta-item">
+                  <div class="meta-label">Status</div>
+                  <div class="meta-value">⏳ Awaiting Confirm</div>
+                </div>
+                <div class="meta-item">
+                  <div class="meta-label">Destination</div>
+                  <div class="meta-value">Mile 12 Market, Lagos</div>
+                </div>
+                <div class="meta-item">
+                  <div class="meta-label">Est. Value</div>
+                  <div class="meta-value">₦96,000</div>
+                </div>
+              </div>
+              <div class="card-progress">
+                <div class="progress-label"><span>Harvest Ready</span><span>60%</span></div>
+                <div class="progress-bar"><div class="progress-fill fill-harvest" style="width:60%"></div></div>
+              </div>
+            </div>
+            <div class="card-footer">
+              <span class="weather-icon-sm">🌥️</span>
+              <span class="weather-text">Light showers possible Saturday · Monitor closely</span>
+              <button class="card-cta" style="background:var(--warn)">Monitor</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- RIGHT: Alerts Panel -->
+      <div>
+        <div class="alerts-panel fade-in">
+          <div class="alerts-head">
+            <h3>Live Alerts</h3>
+            <div class="badge-count">—</div>
+          </div>
+          <div id="alertsList">
+            <p class="section-subtitle" style="padding:1rem;">Sign in to load your alerts.</p>
+          </div>
+        </div>
+
+        <div id="weatherSources" style="margin-top: 14px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 1rem 1.25rem;">
+          <div style="font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.9rem; color: var(--soil); margin-bottom: 10px;">Weather Sources</div>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem;">
+              <span style="color: var(--text-muted);">🛰️ NiMet (National)</span>
+              <span style="background: var(--warn-pale); color: var(--warn); padding: 2px 8px; border-radius: 10px; font-size: 0.72rem; font-weight: 600;">Optional</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem;">
+              <span style="color: var(--text-muted);">🌍 Tomorrow.io (Satellite)</span>
+              <span style="background: var(--warn-pale); color: var(--warn); padding: 2px 8px; border-radius: 10px; font-size: 0.72rem; font-weight: 600;">Optional</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem;">
+              <span style="color: var(--text-muted);">👨‍🌾 Farmer Ground Reports</span>
+              <span style="background: var(--warn-pale); color: var(--warn); padding: 2px 8px; border-radius: 10px; font-size: 0.72rem; font-weight: 600;">Live reports</span>
+            </div>
+          </div>
+          <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 0.75rem; color: var(--text-muted);">Only configured providers and recent local reports contribute to a weather check.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ FARMER PAGE ════════════════════ -->
+<div id="page-farmer" class="page">
+  <div class="section" style="padding-top: 2.5rem; max-width: 780px;">
+
+    <div style="margin-bottom: 2rem;">
+      <div class="section-title" style="font-size: 1.7rem; margin-bottom: 6px;">🌾 Farmer Portal</div>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">Post your harvest, check the sky, find a truck — all in one place.</p>
+    </div>
+
+    <div class="inner-tabs">
+      <button class="inner-tab active" onclick="showInnerTab('farmer', 'post')">Post Harvest</button>
+      <button class="inner-tab" onclick="showInnerTab('farmer', 'report')">Report Weather</button>
+      <button class="inner-tab" onclick="showInnerTab('farmer', 'labor')">Find Laborers</button>
+      <button class="inner-tab" onclick="showInnerTab('farmer', 'myharvests')">My Harvests</button>
+    </div>
+    <div id="cooperativeControls" class="form-panel" style="max-width:none; margin-bottom:1.5rem;" hidden>
+      <h2>Cooperative access</h2>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">New cooperative name</label><input class="form-input" id="cooperativeName"/></div>
+        <button type="button" class="btn-primary" onclick="createCooperative()">Create cooperative</button>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Cooperative ID (for a farmer joining)</label><input class="form-input" id="cooperativeId"/></div>
+        <button type="button" class="btn-primary" onclick="joinCooperative()">Join cooperative</button>
+      </div>
+      <div id="cooperativeList"></div>
+    </div>
+    <div class="form-panel" id="cooperativeFarmerField" style="max-width:none; margin-bottom:1.5rem;" hidden>
+      <label class="form-label" for="cooperativeFarmerId">Cooperative farmer profile ID</label>
+      <input class="form-input" id="cooperativeFarmerId" placeholder="Required when a cooperative posts for a member"/>
+    </div>
+
+    <!-- POST HARVEST TAB -->
+    <div id="farmer-post" class="tab-content active">
+      <div class="form-panel fade-in">
+        <h2>Post a Harvest</h2>
+        <p class="sub">Tell us what you have, when it's ready, and where you are. We'll handle the rest — weather check, truck matching, and labour.</p>
+
+        <!-- Voice Button — calls Voice-to-Text API -->
+        <button class="voice-btn" id="voiceButton" type="button" onclick="simulateVoice()">
+          <span class="voice-mic">🎙️</span>
+          <span>Speak in Yoruba, Hausa, Igbo, or Pidgin<br/><small style="font-weight:400; opacity:0.7;">Tap and talk — no typing needed</small></span>
+        </button>
+
+        <div style="text-align: center; font-size: 0.78rem; color: var(--text-muted); margin: -6px 0 16px; position: relative;">
+          <span style="background: var(--page-bg); padding: 0 10px; position: relative; z-index: 1;">or fill in yourself</span>
+          <div style="position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: var(--border); z-index: 0;"></div>
+        </div>
+
+        <!-- ── API: POST /api/harvests/ ── -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Crop Type</label>
+            <select class="form-select" id="cropType">
+              <option value="">Select crop…</option>
+              <option value="Tomatoes">Tomatoes 🍅</option>
+              <option value="Maize">Maize 🌽</option>
+              <option value="Yam">Yam 🍠</option>
+              <option value="Cassava">Cassava</option>
+              <option value="Pepper">Pepper</option>
+              <option value="Plantain">Plantain 🍌</option>
+              <option value="Groundnut">Groundnut</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Quantity</label>
+            <input class="form-input" type="number" id="harvestQuantity" placeholder="e.g. 20" min="0.01" step="0.01" required/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Unit</label>
+            <select class="form-select" id="harvestUnit">
+              <option value="bags">Bags</option><option value="baskets">Baskets</option>
+              <option value="tonnes">Tonnes</option><option value="crates">Crates</option>
+              <option value="tubers">Tubers</option><option value="sacks">Sacks</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Your Location (LGA)</label>
+            <!-- ── API: GET /api/lgas/?state=Oyo to populate ── -->
+            <input class="form-input" type="text" id="farmLocation" placeholder="e.g. Ogbomosho, Oyo State"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Harvest Ready Date</label>
+            <input class="form-input" type="date" id="harvestDate"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Farm latitude</label><input class="form-input" type="number" id="farmLat" step="any" min="-90" max="90" placeholder="6.14" required/></div>
+          <div class="form-group"><label class="form-label">Farm longitude</label><input class="form-input" type="number" id="farmLon" step="any" min="-180" max="180" placeholder="4.24" required/></div>
+          <button type="button" class="btn-primary" onclick="fillCoordinates('farmLat','farmLon')">Use my GPS location</button>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Preferred Pickup Time</label>
+            <input class="form-input" type="time" id="pickupTime"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Destination Market</label>
+            <input class="form-input" type="text" id="harvestDestination" placeholder="e.g. Bodija Market, Ibadan"/>
+          </div>
+        </div>
+        <div class="form-row full">
+          <div class="form-group">
+            <label class="form-label">Any notes for driver?</label>
+            <textarea class="form-textarea" id="harvestNotes" placeholder="E.g. Farm is 2km off the main road, call when near…"></textarea>
+          </div>
+        </div>
+
+        <!-- Weather Check Result — populated after form submit calls /api/weather-check/ -->
+        <div class="weather-check-box" id="weatherCheckBox">
+          <span class="wcheck-icon">🌤️</span>
+          <div class="wcheck-text">
+            <strong>Weather Check Will Run Here</strong>
+            After you submit, we instantly check NiMet, Tomorrow.io, and local farmer reports for your pickup date and location.
+          </div>
+        </div>
+
+        <button type="button" class="btn-primary" style="width:100%;margin-bottom:10px;" onclick="checkWeather()">Check forecast before posting</button>
+        <button class="form-submit" onclick="submitHarvest()">🌾 Post Harvest & Check Weather</button>
+      </div>
+    </div>
+
+    <!-- REPORT WEATHER TAB -->
+    <div id="farmer-report" class="tab-content">
+      <div class="form-panel fade-in">
+        <h2>Report Current Weather 🌧️</h2>
+        <p class="sub">Your local report helps other farmers and drivers near you. If 5 farmers in one area report rain, we flag that route as High Risk — even if the satellite missed it.</p>
+        <!-- ── API: POST /api/weather-reports/ ── -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Your Location (Auto-detect or type)</label>
+            <input class="form-input" type="text" id="reportLocation" placeholder="e.g. Saki, Oyo State"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Current Condition</label>
+            <select class="form-select" id="reportWeather">
+              <option value="sunny">☀️ Sunny and clear</option>
+              <option value="cloudy">🌥️ Cloudy but dry</option>
+              <option value="rain">🌧️ Light rain now</option>
+              <option value="storm">⛈️ Heavy storm</option>
+              <option value="fog">🌫️ Foggy / Poor visibility</option>
+              <option value="flood">💧 Road is flooded</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row full">
+          <div class="form-group">
+            <label class="form-label">Road Condition</label>
+            <select class="form-select" id="reportRoad">
+              <option value="good">🟢 Road is passable</option>
+              <option value="muddy">🟡 Road is muddy but trucks can still pass</option>
+              <option value="blocked">🔴 Road is flooded — trucks cannot pass</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Latitude</label><input class="form-input" type="number" id="reportLat" step="any" placeholder="Required"/></div>
+          <div class="form-group"><label class="form-label">Longitude</label><input class="form-input" type="number" id="reportLon" step="any" placeholder="Required"/></div>
+          <button type="button" class="btn-primary" onclick="fillCoordinates('reportLat','reportLon')">Use my GPS location</button>
+        </div>
+        <button class="form-submit" onclick="submitWeatherReport()">Submit Report</button>
+      </div>
+    </div>
+
+    <!-- FIND LABORERS TAB -->
+    <div id="farmer-labor" class="tab-content">
+      <div class="form-panel fade-in">
+        <h2>Find Harvest Laborers 👷</h2>
+        <p class="sub">We connect rural youth to your farm exactly 24 hours before harvest starts. Post your need now.</p>
+        <!-- ── API: POST /api/labor-requests/ ── -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Number of Workers Needed</label>
+            <input class="form-input" id="laborWorkers" type="number" placeholder="e.g. 5" min="1"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Daily Pay (₦ per person)</label>
+            <input class="form-input" id="laborPay" type="number" placeholder="e.g. 3000" min="0.01" step="0.01"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Start Date</label>
+            <input class="form-input" id="laborStartDate" type="date"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Start Time</label>
+            <input class="form-input" id="laborStartTime" type="time" value="08:00"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Duration (days)</label>
+            <input class="form-input" id="laborDuration" type="number" placeholder="e.g. 2" min="1"/>
+          </div>
+        </div>
+        <div class="form-row full">
+          <div class="form-group">
+            <label class="form-label">Skills needed (optional)</label>
+            <input class="form-input" id="laborSkills" type="text" placeholder="e.g. cassava harvesting, tomato picking…"/>
+          </div>
+        </div>
+        <button class="form-submit" onclick="submitLaborRequest()">Post Labour Request</button>
+      </div>
+      <div class="driver-job-list" id="laborBoard" style="margin-top:1.5rem;"></div>
+    </div>
+
+    <!-- MY HARVESTS TAB -->
+    <div id="farmer-myharvests" class="tab-content">
+      <div class="driver-job-list fade-in" id="myHarvestList">
+        <div class="driver-job">
+          <div class="job-verified" style="background: var(--danger-pale);">⛈️</div>
+          <div class="job-info">
+            <div class="job-route">🍅 Tomatoes — Ogbomosho</div>
+            <div class="job-detail">20 baskets · Fri Nov 8 · ⚠️ Storm risk — rescheduling suggested</div>
+          </div>
+          <div class="job-pay">
+            <div class="pay-amount">₦180k</div>
+            <div class="pay-dist">est. value</div>
+          </div>
+          <button class="accept-btn" style="background: var(--warn);" onclick="openModal('rescheduleModal')">Reschedule</button>
+        </div>
+        <div class="driver-job">
+          <div class="job-verified">✅</div>
+          <div class="job-info">
+            <div class="job-route">🌽 Maize — Ilorin</div>
+            <div class="job-detail">50 bags · Thu Nov 7 · Driver: Emeka Okafor · En Route</div>
+          </div>
+          <div class="job-pay">
+            <div class="pay-amount">₦420k</div>
+            <div class="pay-dist">est. value</div>
+          </div>
+          <button class="accept-btn" onclick="showPage('tracker')">Track</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════════════ DRIVER PAGE ════════════════════ -->
+<div id="page-driver" class="page">
+  <div class="section" style="padding-top: 2.5rem;">
+
+    <div style="margin-bottom: 2rem;">
+      <div class="section-title" style="font-size: 1.7rem; margin-bottom: 6px;">🚛 Driver Hub</div>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">See available harvest jobs near you. Weather-verified before you accept.</p>
+    </div>
+
+    <!-- Driver Status Bar -->
+    <div style="background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+      <div>
+        <div style="font-size: 0.76rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em;">Your Status</div>
+        <div id="driverAvailability" style="font-weight: 600; color: var(--leaf); font-size: 0.92rem;">Sign in to see status</div>
+      </div>
+      <div style="width: 1px; height: 36px; background: var(--border);"></div>
+      <div>
+        <div style="font-size: 0.76rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em;">Truck Capacity</div>
+        <div id="driverTruckCapacity" style="font-weight: 600; color: var(--text); font-size: 0.92rem;">No truck registered</div>
+      </div>
+      <div style="width: 1px; height: 36px; background: var(--border);"></div>
+      <div>
+        <div style="font-size: 0.76rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em;">Location</div>
+        <!-- ── API: Driver updates location via PATCH /api/drivers/{id}/location/ (GPS) ── -->
+        <div id="driverLocationText" style="font-weight: 600; color: var(--text); font-size: 0.92rem;">Location not shared</div>
+      </div>
+      <div style="margin-left: auto;">
+        <button class="btn-primary" style="padding: 10px 20px; font-size: 0.85rem;" onclick="updateDriverLocation()">Update Location</button>
+      </div>
+    </div>
+
+    <div class="form-panel" style="max-width:none; margin-bottom:1.5rem;">
+      <h2>Register a truck</h2>
+      <p class="sub">A transporter account needs an available truck to accept a job.</p>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Truck type</label><input class="form-input" id="truckType" placeholder="Pickup, lorry, van"/></div>
+        <div class="form-group"><label class="form-label">Capacity (same unit as harvest)</label><input class="form-input" id="truckCapacity" type="number" min="0.01" step="0.01" placeholder="e.g. 3"/></div>
+        <div class="form-group"><label class="form-label">Plate number</label><input class="form-input" id="truckPlate" placeholder="Optional"/></div>
+      </div>
+      <button class="btn-primary" type="button" onclick="registerVehicle()">Register truck at my GPS location</button>
+      <div id="vehicleList" class="section-subtitle" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="weather-banner warn-yellow fade-in">
+      <div class="banner-icon">🌧️</div>
+      <div class="banner-text">
+        <h4>Ogbomosho Route — Rain Risk Friday</h4>
+        <p>We've flagged any jobs through Ogbomosho this Friday. Consider alternate routes or earlier departure.</p>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <div class="section-title">Available Jobs Near You</div>
+      <div class="section-subtitle">Sorted by distance · Weather risk shown when available</div>
+    </div>
+
+    <!-- ── API: GET /api/jobs/?driver_lat=&driver_lng=&radius_km=50 ── -->
+    <div class="driver-job-list fade-in" id="driverJobs">
+
+      <div class="driver-job">
+        <div class="job-verified">✅</div>
+        <div class="job-info">
+          <div class="job-route">🌽 Maize · Ilorin → Kano</div>
+          <div class="job-detail">50 bags · Thu Nov 7 · 8:00 AM · ☀️ Clear weather confirmed · Bola Adeyemi</div>
+        </div>
+        <div class="job-pay">
+          <div class="pay-amount">₦35,000</div>
+          <div class="pay-dist">142 km</div>
+        </div>
+        <button class="accept-btn" onclick="showToast('✅ Job accepted! Farmer notified. Pickup: Thu 8AM Ilorin.')">Accept</button>
+      </div>
+
+      <div class="driver-job">
+        <div class="job-verified" style="background: var(--warn-pale);">⚡</div>
+        <div class="job-info">
+          <div class="job-route">🍅 Tomatoes · Ogbomosho → Ibadan</div>
+          <div class="job-detail">20 baskets · Thu Nov 7 · 7:00 AM (rescheduled) · ⚠️ Accept early slot only</div>
+        </div>
+        <div class="job-pay">
+          <div class="pay-amount">₦18,000</div>
+          <div class="pay-dist">87 km</div>
+        </div>
+        <button class="accept-btn" onclick="showToast('✅ Job accepted! Pickup moved to Thu 7AM before storm arrives.')">Accept</button>
+      </div>
+
+      <div class="driver-job">
+        <div class="job-verified">✅</div>
+        <div class="job-info">
+          <div class="job-route">🍠 Yam · Saki → Lagos</div>
+          <div class="job-detail">80 tubers · Sat Nov 9 · 6:00 AM · 🌥️ Monitor weather · Mrs. Funke Okafor</div>
+        </div>
+        <div class="job-pay">
+          <div class="pay-amount">₦55,000</div>
+          <div class="pay-dist">310 km</div>
+        </div>
+        <button class="accept-btn" onclick="showToast('✅ Job accepted! We will send weather update 12hrs before pickup.')">Accept</button>
+      </div>
+
+      <div class="driver-job">
+        <div class="job-verified">✅</div>
+        <div class="job-info">
+          <div class="job-route">🫚 Groundnut · Katsina → Abuja</div>
+          <div class="job-detail">100 bags · Fri Nov 8 · 9:00 AM · ☀️ Clear · Ahmed Musa</div>
+        </div>
+        <div class="job-pay">
+          <div class="pay-amount">₦72,000</div>
+          <div class="pay-dist">385 km</div>
+        </div>
+        <button class="accept-btn" onclick="showToast('✅ Job accepted! Farmer and buyer notified.')">Accept</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ BUYER PAGE ════════════════════ -->
+<div id="page-buyer" class="page">
+  <div class="section" style="padding-top: 2.5rem;">
+
+    <div style="margin-bottom: 2rem;">
+      <div class="section-title" style="font-size: 1.7rem; margin-bottom: 6px;">🛒 Buyer Market</div>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">Browse produce currently in transit and contact the farmer to agree price and payment.</p>
+    </div>
+
+    <!-- ── API: GET /api/market-listings/?status=en_route&city=Lagos ── -->
+    <div class="cards-grid fade-in" id="buyerListings">
+
+      <div class="buyer-card">
+        <div class="buyer-img tomato-bg">🍅</div>
+        <div class="buyer-body">
+          <div class="en-route-badge">En Route</div>
+          <div class="buyer-name" style="margin-top: 8px;">Fresh Tomatoes — Ogbomosho</div>
+          <div class="buyer-detail">20 baskets · Arrival: Bodija Market, Ibadan · Est. Thu 1PM<br/>Farmer: Mallam Ibrahim · Weather: ☀️ Clear</div>
+          <div class="price-row">
+            <div>
+              <div class="price-num">₦9,000</div>
+              <div class="price-unit">per basket</div>
+            </div>
+            <button class="preorder-btn" onclick="openModal('preorderModal')">Pre-Order Now</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="buyer-card">
+        <div class="buyer-img maize-bg">🌽</div>
+        <div class="buyer-body">
+          <div class="en-route-badge">En Route</div>
+          <div class="buyer-name" style="margin-top: 8px;">Dried Maize — Ilorin</div>
+          <div class="buyer-detail">50 bags · Arrival: Kano Central · Est. Thu 5PM<br/>Farmer: Bola Adeyemi · Weather: ☀️ Verified Clear</div>
+          <div class="price-row">
+            <div>
+              <div class="price-num">₦8,400</div>
+              <div class="price-unit">per bag</div>
+            </div>
+            <button class="preorder-btn" onclick="openModal('preorderModal')">Pre-Order Now</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="buyer-card">
+        <div class="buyer-img yam-bg">🍠</div>
+        <div class="buyer-body">
+          <div style="display: inline-flex; align-items: center; gap: 5px; background: var(--warn-pale); color: var(--warn); border-radius: 20px; padding: 3px 10px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">📦 Upcoming</div>
+          <div class="buyer-name" style="margin-top: 8px;">Pounded Yam Grade A — Saki</div>
+          <div class="buyer-detail">80 tubers · Arrival: Mile 12, Lagos · Est. Sat 2PM<br/>Mrs. Funke Okafor · Weather: 🌥️ Monitor</div>
+          <div class="price-row">
+            <div>
+              <div class="price-num">₦1,200</div>
+              <div class="price-unit">per tuber</div>
+            </div>
+            <button class="preorder-btn" onclick="openModal('preorderModal')">Reserve</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="buyer-card">
+        <div class="buyer-img cassava-bg">🌿</div>
+        <div class="buyer-body">
+          <div class="en-route-badge">En Route</div>
+          <div class="buyer-name" style="margin-top: 8px;">Cassava Roots — Ogun State</div>
+          <div class="buyer-detail">60 sacks · Arrival: Trade Fair, Lagos · Est. Fri 10AM<br/>Alhaji Sule Bello · Weather: ☀️ Clear</div>
+          <div class="price-row">
+            <div>
+              <div class="price-num">₦4,500</div>
+              <div class="price-unit">per sack</div>
+            </div>
+            <button class="preorder-btn" onclick="openModal('preorderModal')">Pre-Order Now</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Pricing is intentionally outside this MVP. -->
+    <div style="background: linear-gradient(135deg, var(--sky), var(--sky-light)); border-radius: 16px; padding: 1.5rem 1.75rem; margin-top: 2rem; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+      <div style="font-size: 2rem;">📊</div>
+      <div style="flex: 1;">
+        <div style="font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.05rem; color: #fff; margin-bottom: 4px;">Pricing is agreed directly</div>
+        <div style="font-size: 0.84rem; color: rgba(255,255,255,0.75);">Listings do not set a price or process payments. Confirm price and payment terms with the farmer.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ TRACKER PAGE ════════════════════ -->
+<div id="page-tracker" class="page">
+  <div class="section" style="padding-top: 2.5rem;">
+
+    <div style="margin-bottom: 2rem;">
+      <div class="section-title" style="font-size: 1.7rem; margin-bottom: 6px;">📍 Live Tracker</div>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">View the latest reported vehicle location, pickup time, and shipment status.</p>
+    </div>
+
+    <!-- ── API: GET /api/shipments/{id}/tracking/ → GPS coords, ETA, status ── -->
+    <div class="two-col">
+      <div class="form-panel" style="grid-column:1/-1; max-width:none;">
+        <h2>Find a shipment</h2>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Trip ID</label><input class="form-input" id="trackingId" placeholder="Shipment UUID"/></div>
+          <button type="button" class="btn-primary" onclick="loadTracking()">Load shipment status</button>
+        </div>
+        <div id="trackingResult" aria-live="polite"></div>
+      </div>
+      <div>
+        <!-- Map -->
+        <div class="map-placeholder fade-in">
+          <div class="truck-dot"></div>
+          <span class="map-pin">📍</span>
+          <span class="map-label">Live GPS · Ilorin → Kano</span>
+        </div>
+        <div style="background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 1rem 1.25rem; margin-bottom: 1rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div style="font-family: 'Syne', sans-serif; font-weight: 700; color: var(--soil);">🌽 Maize Shipment · ILR-001</div>
+            <span class="en-route-badge">En Route</span>
+          </div>
+          <div class="card-meta" style="margin-bottom: 0;">
+            <div class="meta-item">
+              <div class="meta-label">Driver</div>
+              <div class="meta-value">Emeka Okafor</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-label">Distance Left</div>
+              <div class="meta-value">84 km</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-label">ETA</div>
+              <div class="meta-value">Thu 4:45 PM</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-label">Weather En Route</div>
+              <div class="meta-value">☀️ Clear</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timeline -->
+      <div>
+        <div style="background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 1.4rem;">
+          <div style="font-family: 'Syne', sans-serif; font-weight: 700; color: var(--soil); margin-bottom: 1.4rem; font-size: 1rem;">Shipment Timeline</div>
+          <div class="timeline">
+            <div class="tl-step">
+              <div class="tl-dot done">✓</div>
+              <div class="tl-content">
+                <div class="tl-label">Harvest Posted <span class="tl-time">Wed 9:00 AM</span></div>
+                <div class="tl-sub">Bola Adeyemi posted 50 bags of maize</div>
+              </div>
+            </div>
+            <div class="tl-step">
+              <div class="tl-dot done">✓</div>
+              <div class="tl-content">
+                <div class="tl-label">Weather Verified <span class="tl-time">Wed 9:01 AM</span></div>
+                <div class="tl-sub">NiMet + Tomorrow.io · Clear conditions Thu–Fri</div>
+              </div>
+            </div>
+            <div class="tl-step">
+              <div class="tl-dot done">✓</div>
+              <div class="tl-content">
+                <div class="tl-label">Driver Matched <span class="tl-time">Wed 9:15 AM</span></div>
+                <div class="tl-sub">Emeka Okafor (3-ton · 58km away) accepted</div>
+              </div>
+            </div>
+            <div class="tl-step">
+              <div class="tl-dot done">✓</div>
+              <div class="tl-content">
+                <div class="tl-label">Labor Secured <span class="tl-time">Wed 2:00 PM</span></div>
+                <div class="tl-sub">4 laborers confirmed for Thursday 6AM</div>
+              </div>
+            </div>
+            <div class="tl-step">
+              <div class="tl-dot done">✓</div>
+              <div class="tl-content">
+                <div class="tl-label">Pickup Complete <span class="tl-time">Thu 8:20 AM</span></div>
+                <div class="tl-sub">50 bags loaded · Departed Ilorin</div>
+              </div>
+            </div>
+            <div class="tl-step">
+              <div class="tl-dot active">→</div>
+              <div class="tl-content">
+                <div class="tl-label">In Transit <span class="tl-time">Now</span></div>
+                <div class="tl-sub">84km remaining · ETA 4:45 PM</div>
+              </div>
+            </div>
+            <div class="tl-step">
+              <div class="tl-dot pending">○</div>
+              <div class="tl-content">
+                <div class="tl-label">Market Arrival <span class="tl-time">Est. Thu 4:45 PM</span></div>
+                <div class="tl-sub">Kano Central Market · Buyer notified</div>
+              </div>
+            </div>
+            <div class="tl-step">
+              <div class="tl-dot pending">○</div>
+              <div class="tl-content">
+                <div class="tl-label">Delivery Confirmed <span class="tl-time">Pending</span></div>
+                <div class="tl-sub">Payment released to farmer after confirmation</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ MODALS ════════════════════ -->
+
+<!-- Reschedule Modal -->
+<div id="rescheduleModal" class="modal-overlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('rescheduleModal')">✕</button>
+    <h2>Reschedule Harvest</h2>
+    <p class="sub">Choose a new time based on the latest local conditions, then coordinate with your transporter.</p>
+    <div class="weather-check-box" style="margin-top: 0; background: var(--danger-pale); border-color: rgba(192,57,43,0.3);">
+      <span class="wcheck-icon">⛈️</span>
+      <div class="wcheck-text">
+        This updates the harvest schedule only. It does not calculate alternate routes or automatically contact the transporter.
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="form-group" style="margin-bottom: 1rem;">
+      <label class="form-label">New Pickup Date & Time</label>
+      <input class="form-input" id="newPickupTime" type="datetime-local"/>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="form-submit" style="flex:1;" onclick="confirmReschedule()">Confirm Reschedule</button>
+      <button class="btn-outline" style="flex:1; color: var(--text); border-color: var(--border-strong); border-radius: 12px; cursor: pointer;" onclick="closeModal('rescheduleModal')">Keep Original</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pre-order Modal -->
+<div id="preorderModal" class="modal-overlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('preorderModal')">✕</button>
+    <h2>Pre-order produce</h2>
+    <p class="sub">Submit a quantity request. Confirm pricing and payment terms directly with the farmer.</p>
+    <!-- ── API: POST /api/orders/ ── -->
+    <div class="form-group" style="margin-bottom: 1rem;">
+      <label class="form-label">Quantity</label>
+      <input class="form-input" id="orderQuantity" type="number" value="1" min="0.01" step="0.01"/>
+    </div>
+    <div class="form-group" style="margin-bottom: 1rem;">
+      <label class="form-label">Delivery point</label>
+      <input class="form-input" id="orderDeliveryPoint" type="text" placeholder="e.g. Bodija Market stall 14"/>
+    </div>
+    <div style="background: var(--success-pale); border: 1px solid rgba(39,174,96,0.3); border-radius: 10px; padding: 12px 14px; margin-bottom: 1rem; font-size: 0.85rem; color: var(--success);">
+      Price and payment are agreed directly with the farmer. This app does not process payments.
+    </div>
+    <button class="form-submit" style="background: var(--leaf);" onclick="placeOrder()">Confirm Pre-Order</button>
+  </div>
+</div>
+
+<div id="authModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('authModal')" aria-label="Close">✕</button>
+    <h2 id="authTitle">Sign in to HarvestLink</h2>
+    <p class="sub">Use your registered email or Nigerian phone number.</p>
+    <div id="registerFields" hidden>
+      <div class="form-group" style="margin-bottom:1rem;"><label class="form-label">Full name</label><input class="form-input" id="authName" autocomplete="name"/></div>
+      <div class="form-group" style="margin-bottom:1rem;"><label class="form-label">Role</label>
+        <select class="form-select" id="authRole">
+          <option value="farmer">Farmer</option><option value="transporter">Driver / transporter</option>
+          <option value="buyer">Buyer</option><option value="laborer">Laborer</option><option value="cooperative">Cooperative</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom:1rem;"><label class="form-label">Phone number (or email)</label><input class="form-input" id="authPhone" autocomplete="username"/></div>
+      <div class="form-group" style="margin-bottom:1rem;"><label class="form-label">Email (optional)</label><input class="form-input" id="authEmail" type="email" autocomplete="email"/></div>
+      <div class="form-group" style="margin-bottom:1rem;"><label class="form-label">Confirm password</label><input class="form-input" id="authConfirmPassword" type="password" autocomplete="new-password"/></div>
+    </div>
+    <div class="form-group" style="margin-bottom:1rem;"><label class="form-label">Phone or email</label><input class="form-input" id="authIdentifier" autocomplete="username"/></div>
+    <div class="form-group" style="margin-bottom:1rem;"><label class="form-label">Password</label><input class="form-input" id="authPassword" type="password" autocomplete="current-password"/></div>
+    <button class="form-submit" id="authSubmit" onclick="submitAuth()">Sign in</button>
+    <button type="button" class="nav-tab" style="color:var(--soil);margin-top:10px;" onclick="toggleAuthMode()">Create an account</button>
+    <p id="authError" role="alert" style="color:var(--danger);margin-top:10px;"></p>
+  </div>
+</div>
+
+<!-- ── TOAST ── -->
+<div class="toast" id="toast">
+  <span class="toast-icon" id="toastIcon">✅</span>
+  <span id="toastMsg">Action completed</span>
+</div>
+
+<footer>
+  <p>Built for Nigerian farmers, drivers, and buyers.<br/>
+  <strong>HarvestLink</strong> — Optional forecast providers · Local weather reports.</p>
+  <p style="margin-top: 8px;">Weather and messaging require provider credentials.</p>
+</footer>
+
+<script>
+  const configuredApi = new URLSearchParams(location.search).get('api') || localStorage.getItem('harvestLinkApiBase');
+  const defaultOrigin = location.protocol === 'file:' ? 'http://127.0.0.1:8000' : location.origin;
+  const apiOrigin = (configuredApi || (location.port === '5500' ? 'http://127.0.0.1:8000' : defaultOrigin)).replace(/\/+$/, '');
+  const API_BASE = apiOrigin.endsWith('/api') ? apiOrigin : `${apiOrigin}/api`;
+  const state = {
+    access: localStorage.getItem('harvestLinkAccess'),
+    refresh: localStorage.getItem('harvestLinkRefresh'),
+    user: JSON.parse(localStorage.getItem('harvestLinkUser') || 'null'),
+    vehicles: [],
+    selectedFarmId: null,
+    recorder: null,
+    recording: false,
+    voiceChunks: []
+  };
+  let toastTimer;
+  function cacheKey(path) {
+    return `harvestLinkCache:${state.user ? state.user.id : 'anonymous'}:${path}`;
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+  }
+
+  function explainError(data) {
+    if (!data) return 'The request failed.';
+    if (typeof data === 'string') return data;
+    if (data.message) return data.message;
+    if (data.detail) return data.detail;
+    return Object.entries(data).map(([key, value]) => {
+      const text = Array.isArray(value) ? value.join(', ') : typeof value === 'object' ? explainError(value) : value;
+      return `${key}: ${text}`;
+    }).join('; ') || 'The request failed.';
+  }
+
+  async function apiRequest(path, options = {}) {
+    const headers = new Headers(options.headers || {});
+    if (state.access) headers.set('Authorization', `Bearer ${state.access}`);
+    const isForm = options.body instanceof FormData;
+    if (options.body && !isForm && typeof options.body !== 'string') {
+      headers.set('Content-Type', 'application/json');
+      options.body = JSON.stringify(options.body);
+    }
+    const response = await fetch(`${API_BASE}${path}`, {...options, headers});
+    const data = response.status === 204 ? null : await response.json().catch(() => null);
+    if (!response.ok) throw new Error(explainError(data) || `HTTP ${response.status}`);
+    document.getElementById('apiStatus').lastChild.textContent = 'API connected';
+    if (options.method === undefined || options.method === 'GET') {
+      localStorage.setItem(cacheKey(path), JSON.stringify(data));
+    }
+    return data;
+  }
+
+  function listFrom(data, key) {
+    const value = data && (data[key] || data.results || data);
+    return Array.isArray(value) ? value : [];
+  }
+
+  async function loadWithCache(path, key) {
+    try {
+      return listFrom(await apiRequest(path), key);
+    } catch (error) {
+      const saved = localStorage.getItem(cacheKey(path));
+      if (saved && error instanceof TypeError) {
+        showToast('Offline: showing the last saved data. Changes require a connection.');
+        return listFrom(JSON.parse(saved), key);
+      }
+      throw error;
+    }
+  }
+
+  function showToast(message) {
+    const toast = document.getElementById('toast');
+    document.getElementById('toastMsg').textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 5000);
+  }
+
+  function setApiStatus(connected, message) {
+    const indicator = document.getElementById('apiStatus');
+    indicator.lastChild.textContent = message;
+    indicator.style.opacity = connected ? '1' : '.75';
+  }
+
+  function updateSessionUi() {
+    const signedIn = Boolean(state.access && state.user);
+    document.getElementById('sessionLabel').textContent = signedIn
+      ? `${state.user.full_name} · ${state.user.role}` : 'Not signed in';
+    document.getElementById('authButton').hidden = signedIn;
+    document.getElementById('logoutButton').hidden = !signedIn;
+    const isCoop = signedIn && state.user.role === 'cooperative';
+    document.getElementById('cooperativeControls').hidden = !isCoop;
+    document.getElementById('cooperativeFarmerField').hidden = !isCoop;
+    if (signedIn && ['farmer', 'cooperative'].includes(state.user.role)) {
+      document.querySelector('#page-farmer .inner-tabs').hidden = false;
+    }
+  }
+
+  function openAuth() {
+    document.getElementById('authError').textContent = '';
+    openModal('authModal');
+  }
+
+  let registerMode = false;
+  function toggleAuthMode() {
+    registerMode = !registerMode;
+    document.getElementById('registerFields').hidden = !registerMode;
+    document.getElementById('authTitle').textContent = registerMode ? 'Create your HarvestLink account' : 'Sign in to HarvestLink';
+    document.getElementById('authSubmit').textContent = registerMode ? 'Create account' : 'Sign in';
+    document.getElementById('authIdentifier').parentElement.hidden = registerMode;
+    document.getElementById('authPassword').autocomplete = registerMode ? 'new-password' : 'current-password';
+  }
+
+  async function submitAuth() {
+    const errorEl = document.getElementById('authError');
+    errorEl.textContent = '';
+    const password = document.getElementById('authPassword').value;
+    const payload = registerMode ? {
+      full_name: document.getElementById('authName').value.trim(),
+      role: document.getElementById('authRole').value,
+      phone: document.getElementById('authPhone').value.trim(),
+      email: document.getElementById('authEmail').value.trim(),
+      password,
+      confirm_password: document.getElementById('authConfirmPassword').value
+    } : {
+      identifier: document.getElementById('authIdentifier').value.trim(),
+      password
+    };
+    try {
+      const result = await apiRequest(registerMode ? '/auth/register/' : '/auth/login/', {
+        method: 'POST', body: payload
+      });
+      state.access = result.tokens.access;
+      state.refresh = result.tokens.refresh;
+      state.user = result.user;
+      localStorage.setItem('harvestLinkAccess', state.access);
+      localStorage.setItem('harvestLinkRefresh', state.refresh);
+      localStorage.setItem('harvestLinkUser', JSON.stringify(state.user));
+      updateSessionUi();
+      closeModal('authModal');
+      showToast(`Welcome, ${state.user.full_name}.`);
+      await refreshAll();
+    } catch (error) {
+      errorEl.textContent = error.message;
+    }
+  }
+
+  async function logout() {
+    try {
+      if (state.refresh) await apiRequest('/ums/auth/logout/', {method: 'POST', body: {refresh: state.refresh}});
+    } catch (error) {
+      showToast(`Local sign-out completed; server token revocation failed: ${error.message}`);
+    }
+    state.access = state.refresh = null;
+    state.user = null;
+    localStorage.removeItem('harvestLinkAccess');
+    localStorage.removeItem('harvestLinkRefresh');
+    localStorage.removeItem('harvestLinkUser');
+    Object.keys(localStorage).filter(key => key.startsWith('harvestLinkCache:')).forEach(key => localStorage.removeItem(key));
+    updateSessionUi();
+    clearPrivateViews();
+  }
+
+  function clearPrivateViews() {
+    ['harvestCards', 'myHarvestList', 'driverJobs', 'buyerListings', 'alertsList', 'laborBoard', 'vehicleList']
+      .forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = '<p class="section-subtitle">Sign in to load your live data.</p>'; });
+    document.querySelectorAll('.stat-num').forEach(el => { el.textContent = '—'; });
+    const dashboardBanner = document.querySelector('#page-dashboard .weather-banner');
+    const weatherSources = document.getElementById('weatherSources');
+    const driverBanner = document.querySelector('#page-driver .weather-banner');
+    if (dashboardBanner) dashboardBanner.hidden = true;
+    if (weatherSources) weatherSources.hidden = true;
+    if (driverBanner) driverBanner.hidden = true;
+    document.getElementById('driverAvailability').textContent = 'Sign in to see status';
+    document.getElementById('driverTruckCapacity').textContent = 'No truck registered';
+    document.getElementById('driverLocationText').textContent = 'Location not shared';
+    const alertCount = document.querySelector('.alerts-head .badge-count');
+    if (alertCount) alertCount.textContent = '—';
+    document.querySelectorAll('#page-tracker .map-placeholder, #page-tracker .two-col > div:not(.form-panel)')
+      .forEach(element => { element.hidden = true; });
+  }
+
+  function openModal(id) {
+    const modal = document.getElementById(id);
+    if (modal) modal.classList.add('open');
+  }
+
+  function closeModal(id) {
+    const modal = document.getElementById(id);
+    if (modal) modal.classList.remove('open');
+  }
+
+  function toggleMobileMenu() {
+    const menu = document.getElementById('primaryNav');
+    const button = document.querySelector('.mobile-menu');
+    const expanded = menu.classList.toggle('open');
+    button.setAttribute('aria-expanded', String(expanded));
+  }
+
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', event => {
+      if (event.target === overlay) overlay.classList.remove('open');
+    });
+  });
+
+  function showPage(page) {
+    const navMenu = document.getElementById('primaryNav');
+    navMenu.classList.remove('open');
+    document.querySelector('.mobile-menu').setAttribute('aria-expanded', 'false');
+    document.querySelectorAll('.page').forEach(element => element.classList.remove('active'));
+    document.getElementById(`page-${page}`).classList.add('active');
+    document.querySelectorAll('.nav-tabs .nav-tab').forEach(element => element.classList.remove('active'));
+    const pages = ['dashboard', 'farmer', 'driver', 'buyer', 'tracker'];
+    const activeTab = document.querySelectorAll('.nav-tabs .nav-tab')[pages.indexOf(page)];
+    if (activeTab) activeTab.classList.add('active');
+    window.scrollTo(0, 0);
+    if (state.access) {
+      if (page === 'farmer') { loadHarvests(); loadLaborBoard(); }
+      if (page === 'driver') { loadVehicles(); loadDriverJobs(); }
+      if (page === 'buyer') loadMarketListings();
+    }
+    setTimeout(initFadeIns, 50);
+  }
+
+  function showInnerTab(page, tab) {
+    document.querySelectorAll(`#page-${page} .tab-content`).forEach(element => element.classList.remove('active'));
+    document.getElementById(`${page}-${tab}`).classList.add('active');
+    document.querySelectorAll(`#page-${page} .inner-tab`).forEach(element => element.classList.remove('active'));
+    if (window.event && window.event.target) window.event.target.classList.add('active');
+    if (tab === 'myharvests') loadHarvests();
+    if (tab === 'labor') loadLaborBoard();
+  }
+
+  function formatDate(value) {
+    if (!value) return 'Not scheduled';
+    return new Date(value).toLocaleString();
+  }
+
+  function riskInfo(score) {
+    if (score === null || score === undefined) return {label: 'Not checked', className: 'risk-med'};
+    if (score >= 60) return {label: `High risk ${score}/100`, className: 'risk-high'};
+    if (score >= 40) return {label: `Medium ${score}/100`, className: 'risk-med'};
+    return {label: `Low risk ${score}/100`, className: 'risk-low'};
+  }
+
+  function harvestCard(farm) {
+    const risk = riskInfo(farm.weather_risk_score);
+    return `<article class="harvest-card">
+      <div class="card-header"><div><div class="card-crop-name">${escapeHtml(farm.crop_name)} — ${escapeHtml(farm.location_name || 'Farm')}</div>
+      <div class="card-farmer">${escapeHtml(farm.farmer_name || '')} · ${escapeHtml(farm.harvest_quantity)} ${escapeHtml(farm.quantity_unit)}</div></div>
+      <span class="risk-badge ${risk.className}">${risk.label}</span></div>
+      <div class="card-body"><div class="card-meta">
+      <div class="meta-item"><div class="meta-label">Harvest / Pickup</div><div class="meta-value">${escapeHtml(formatDate(farm.pickup_time || farm.harvest_date))}</div></div>
+      <div class="meta-item"><div class="meta-label">Status</div><div class="meta-value">${escapeHtml(farm.status)}</div></div>
+      <div class="meta-item"><div class="meta-label">Destination</div><div class="meta-value">${escapeHtml(farm.destination || 'Not specified')}</div></div></div></div>
+      <div class="card-footer"><span class="weather-icon-sm">🌦️</span><span class="weather-text">${risk.label}</span>
+      ${farm.status === 'posted' ? `<button class="card-cta" onclick="openReschedule('${farm.id}')">Reschedule</button>` : ''}</div>
+      </article>`;
+  }
+
+  async function loadHarvests() {
+    if (!state.access || !['farmer', 'cooperative'].includes(state.user.role)) return;
+    try {
+      const farms = await loadWithCache('/harvests/', 'farms');
+      const cards = farms.map(harvestCard).join('') || '<p class="section-subtitle">No harvests have been posted yet.</p>';
+      document.getElementById('harvestCards').innerHTML = cards;
+      document.getElementById('myHarvestList').innerHTML = cards;
+      document.querySelectorAll('.stat-num')[0].textContent = farms.filter(f => ['posted', 'matched', 'in_transit'].includes(f.status)).length;
+    } catch (error) {
+      showToast(`Could not load harvests: ${error.message}`);
+    }
+  }
+
+  async function submitHarvest() {
+    if (!state.access) return openAuth();
+    const lat = Number(document.getElementById('farmLat').value);
+    const lon = Number(document.getElementById('farmLon').value);
+    const date = document.getElementById('harvestDate').value;
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || !date) {
+      showToast('Enter the harvest date and GPS coordinates (or use GPS).');
+      return;
+    }
+    const pickup = document.getElementById('pickupTime').value;
+    const payload = {
+      crop_name: document.getElementById('cropType').value,
+      harvest_quantity: document.getElementById('harvestQuantity').value,
+      quantity_unit: document.getElementById('harvestUnit').value,
+      location_name: document.getElementById('farmLocation').value.trim(),
+      harvest_date: date,
+      pickup_time: pickup ? new Date(`${date}T${pickup}`).toISOString() : null,
+      destination: document.getElementById('harvestDestination').value.trim(),
+      notes: document.getElementById('harvestNotes').value.trim(),
+      location: {type: 'Point', coordinates: [lon, lat]}
+    };
+    if (state.user.role === 'cooperative') {
+      payload.farmer_profile_id = document.getElementById('cooperativeFarmerId').value.trim();
+      if (!payload.farmer_profile_id) return showToast('Enter the member farmer profile ID first.');
+    }
+    try {
+      const result = await apiRequest('/harvests/', {method: 'POST', body: payload});
+      const weather = result.weather || {};
+      const box = document.getElementById('weatherCheckBox');
+      box.style.background = weather.risk_level === 'High' ? 'var(--danger-pale)' : weather.risk_level === 'Unavailable' ? 'var(--warn-pale)' : 'var(--success-pale)';
+      box.querySelector('.wcheck-text').innerHTML = `<strong>${escapeHtml(weather.risk_level || 'Weather')} · ${weather.risk_score == null ? 'No forecast available' : `${weather.risk_score}/100`}</strong>${escapeHtml(weather.message || 'Weather check complete.')} ${escapeHtml(weather.recommendation || '')}`;
+      showToast('Harvest posted.');
+      await loadHarvests();
+    } catch (error) {
+      if (error instanceof TypeError) {
+        localStorage.setItem('harvestLinkPendingHarvest', JSON.stringify(payload));
+        showToast('Offline: harvest saved as a local draft; sign in online to submit it.');
+      } else {
+        showToast(`Harvest was not posted: ${error.message}`);
+      }
+    }
+  }
+
+  async function checkWeather() {
+    const lat = document.getElementById('farmLat').value;
+    const lon = document.getElementById('farmLon').value;
+    const date = document.getElementById('harvestDate').value;
+    if (!lat || !lon || !date) return showToast('Enter the harvest date and GPS coordinates first.');
+    try {
+      const response = await apiRequest(`/weather-check/?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&date=${encodeURIComponent(date)}`);
+      const weather = response.weather;
+      const box = document.getElementById('weatherCheckBox');
+      box.querySelector('.wcheck-text').innerHTML = `<strong>${escapeHtml(weather.risk_level)} · ${weather.risk_score == null ? 'No forecast available' : `${weather.risk_score}/100`}</strong>${escapeHtml(weather.message)} ${escapeHtml(weather.recommendation)}`;
+      showToast(weather.data_available ? `Forecast risk: ${weather.risk_level}.` : 'Forecast providers have no data for this location/date.');
+    } catch (error) {
+      showToast(`Weather check failed: ${error.message}`);
+    }
+  }
+
+  function openReschedule(id) {
+    if (!id) return showToast('Choose a harvest from your live harvest list to reschedule.');
+    state.selectedFarmId = id;
+    apiRequest(`/harvests/${id}/`).then(result => {
+      const farm = result.farm;
+      document.getElementById('newPickupTime').value = `${farm.harvest_date}T07:00`;
+      openModal('rescheduleModal');
+    }).catch(error => showToast(`Could not load harvest: ${error.message}`));
+  }
+
+  async function confirmReschedule() {
+    if (!state.selectedFarmId) return showToast('Select a harvest first.');
+    const value = document.getElementById('newPickupTime').value;
+    if (!value) return showToast('Choose a new pickup date and time.');
+    const pickup = new Date(value);
+    try {
+      await apiRequest(`/harvests/${state.selectedFarmId}/`, {
+        method: 'PATCH',
+        body: {harvest_date: value.slice(0, 10), pickup_time: pickup.toISOString()}
+      });
+      closeModal('rescheduleModal');
+      showToast('Pickup rescheduled.');
+      await loadHarvests();
+    } catch (error) {
+      showToast(`Reschedule failed: ${error.message}`);
+    }
+  }
+
+  async function submitWeatherReport() {
+    if (!state.access) return openAuth();
+    const lat = Number(document.getElementById('reportLat').value);
+    const lon = Number(document.getElementById('reportLon').value);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return showToast('Provide GPS coordinates for the report.');
+    try {
+      const result = await apiRequest('/weather-reports/', {
+        method: 'POST',
+        body: {
+          location: {type: 'Point', coordinates: [lon, lat]},
+          location_name: document.getElementById('reportLocation').value.trim(),
+          weather: document.getElementById('reportWeather').value,
+          road_status: document.getElementById('reportRoad').value
+        }
+      });
+      showToast(result.message || 'Weather report submitted.');
+      loadAlerts();
+    } catch (error) {
+      showToast(`Weather report failed: ${error.message}`);
+    }
+  }
+
+  async function submitLaborRequest() {
+    if (!state.access) return openAuth();
+    try {
+      await apiRequest('/labor-requests/', {
+        method: 'POST',
+        body: {
+          workers_needed: Number(document.getElementById('laborWorkers').value),
+          daily_pay: document.getElementById('laborPay').value,
+          start_date: document.getElementById('laborStartDate').value,
+          start_time: document.getElementById('laborStartTime').value || '08:00',
+          duration_days: Number(document.getElementById('laborDuration').value || 1),
+          skills: document.getElementById('laborSkills').value.trim()
+        }
+      });
+      showToast('Labor request posted.');
+      await loadLaborBoard();
+    } catch (error) {
+      showToast(`Labor request failed: ${error.message}`);
+    }
+  }
+
+  async function loadLaborBoard() {
+    if (!state.access) return;
+    const board = document.getElementById('laborBoard');
+    if (!['farmer', 'laborer'].includes(state.user.role)) {
+      board.innerHTML = '<p class="section-subtitle">Labor requests are available to farmer and laborer accounts.</p>';
+      return;
+    }
+    try {
+      const requests = await loadWithCache('/labor-requests/', 'labor_requests');
+      board.innerHTML = requests.map(item => `<div class="driver-job">
+        <div class="job-info"><div class="job-route">${escapeHtml(item.workers_needed)} worker(s) · ${escapeHtml(item.start_date)}</div>
+        <div class="job-detail">${escapeHtml(item.farmer_name)} · ₦${escapeHtml(item.daily_pay)}/day · ${escapeHtml(item.skills || 'General harvest')}</div></div>
+        <div class="job-pay"><div class="pay-amount">${escapeHtml(item.accepted_count)}/${escapeHtml(item.workers_needed)}</div></div>
+        ${state.user.role === 'laborer' ? `<button class="accept-btn" onclick="acceptLabor(${item.id})">Accept work</button>` : ''}</div>`).join('') || '<p class="section-subtitle">No open labor requests.</p>';
+    } catch (error) {
+      showToast(`Could not load labor requests: ${error.message}`);
+    }
+  }
+
+  async function acceptLabor(id) {
+    try {
+      await apiRequest(`/labor-requests/${id}/accept/`, {method: 'POST', body: {}});
+      showToast('Labor request accepted.');
+      await loadLaborBoard();
+    } catch (error) {
+      showToast(`Could not accept work: ${error.message}`);
+    }
+  }
+
+  async function loadVehicles() {
+    if (!state.access || state.user.role !== 'transporter') return;
+    try {
+      state.vehicles = await loadWithCache('/logistics/vehicles/', 'results');
+      document.getElementById('vehicleList').textContent = state.vehicles.length
+        ? state.vehicles.map(vehicle => `${vehicle.truck_type}: ${vehicle.max_capacity} capacity (${vehicle.is_available ? 'available' : 'on trip'})`).join(' · ')
+        : 'No vehicle registered yet.';
+      const vehicle = state.vehicles[0];
+      document.getElementById('driverAvailability').textContent = vehicle
+        ? (vehicle.is_available ? 'Available' : 'On a trip')
+        : 'No truck registered';
+      document.getElementById('driverTruckCapacity').textContent = vehicle
+        ? `${vehicle.truck_type} · ${vehicle.max_capacity} capacity`
+        : 'No truck registered';
+      const coordinates = vehicle && vehicle.current_location && vehicle.current_location.coordinates;
+      document.getElementById('driverLocationText').textContent = coordinates
+        ? `${Number(coordinates[1]).toFixed(4)}, ${Number(coordinates[0]).toFixed(4)}`
+        : 'Location not shared';
+      document.querySelectorAll('.stat-num')[1].textContent = state.vehicles.filter(vehicle => vehicle.is_available).length;
+    } catch (error) {
+      showToast(`Could not load vehicles: ${error.message}`);
+    }
+  }
+
+  function getCurrentLocation() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) return reject(new Error('This browser does not support GPS location.'));
+      navigator.geolocation.getCurrentPosition(
+        position => resolve({lat: position.coords.latitude, lon: position.coords.longitude}),
+        error => reject(new Error(error.message || 'Location permission was denied.')),
+        {enableHighAccuracy: true, timeout: 15000}
+      );
+    });
+  }
+
+  async function fillCoordinates(latId, lonId) {
+    try {
+      const coords = await getCurrentLocation();
+      document.getElementById(latId).value = coords.lat.toFixed(6);
+      document.getElementById(lonId).value = coords.lon.toFixed(6);
+    } catch (error) {
+      showToast(`GPS unavailable: ${error.message}`);
+    }
+  }
+
+  async function registerVehicle() {
+    if (!state.access) return openAuth();
+    try {
+      const coords = await getCurrentLocation();
+      const result = await apiRequest('/logistics/vehicles/', {
+        method: 'POST',
+        body: {
+          truck_type: document.getElementById('truckType').value.trim(),
+          max_capacity: document.getElementById('truckCapacity').value,
+          plate_number: document.getElementById('truckPlate').value.trim(),
+          current_location: {type: 'Point', coordinates: [coords.lon, coords.lat]},
+          is_available: true
+        }
+      });
+      showToast(`Truck registered (${result.id}).`);
+      await loadVehicles();
+      await loadDriverJobs();
+    } catch (error) {
+      showToast(`Truck registration failed: ${error.message}`);
+    }
+  }
+
+  async function updateDriverLocation() {
+    if (!state.access) return openAuth();
+    try {
+      if (!state.vehicles.length) await loadVehicles();
+      const vehicle = state.vehicles.find(item => item.is_available) || state.vehicles[0];
+      if (!vehicle) return showToast('Register a truck first.');
+      const coords = await getCurrentLocation();
+      await apiRequest(`/drivers/${vehicle.id}/location/`, {method: 'PATCH', body: coords});
+      document.getElementById('driverLocationText').textContent = `${coords.lat.toFixed(4)}, ${coords.lon.toFixed(4)}`;
+      showToast('Truck location updated.');
+      await loadDriverJobs();
+    } catch (error) {
+      showToast(`Location update failed: ${error.message}`);
+    }
+  }
+
+  async function loadDriverJobs() {
+    if (!state.access || state.user.role !== 'transporter') return;
+    try {
+      if (!state.vehicles.length) await loadVehicles();
+      const jobs = await loadWithCache('/jobs/?radius_km=50', 'jobs');
+      document.getElementById('driverJobs').innerHTML = jobs.map(job => `<div class="driver-job">
+        <div class="job-verified">🌦️</div><div class="job-info">
+        <div class="job-route">${escapeHtml(job.crop_name)} · ${escapeHtml(job.location_name || 'Farm')} → ${escapeHtml(job.destination || 'Market not specified')}</div>
+        <div class="job-detail">${escapeHtml(job.harvest_quantity)} ${escapeHtml(job.quantity_unit)} · ${escapeHtml(formatDate(job.pickup_time || job.harvest_date))} · ${escapeHtml(job.farmer_name)}</div></div>
+        <div class="job-pay"><div class="pay-dist">${escapeHtml(job.distance_km)} km</div></div>
+        <button class="accept-btn" onclick="acceptJob('${job.id}')">Accept</button></div>`).join('') || '<p class="section-subtitle">No available jobs in your 50 km radius.</p>';
+    } catch (error) {
+      document.getElementById('driverJobs').innerHTML = `<p class="section-subtitle">${escapeHtml(error.message)}</p>`;
+    }
+  }
+
+  async function acceptJob(id) {
+    try {
+      const result = await apiRequest(`/jobs/${id}/accept/`, {method: 'POST', body: {}});
+      document.getElementById('trackingId').value = result.trip_id;
+      showToast(`Job accepted. Shipment ID: ${result.trip_id}`);
+      await loadDriverJobs();
+      await loadAlerts();
+    } catch (error) {
+      showToast(`Could not accept job: ${error.message}`);
+    }
+  }
+
+  async function loadMarketListings() {
+    if (!state.access) return;
+    try {
+      const listings = await loadWithCache('/market-listings/', 'listings');
+      document.getElementById('buyerListings').innerHTML = listings.map(item => {
+        const farm = item.farm;
+        const availableQuantity = Number(item.available_quantity);
+        const orderAction = availableQuantity > 0
+          ? `<button class="preorder-btn" onclick="openOrder('${farm.id}', '${escapeHtml(item.available_quantity)}')">Pre-order</button>`
+          : '<span class="price-unit">Fully pre-ordered</span>';
+        return `<article class="buyer-card"><div class="buyer-img maize-bg">🌾</div><div class="buyer-body">
+          <div class="en-route-badge">${escapeHtml(item.status)}</div>
+          <div class="buyer-name">${escapeHtml(farm.crop_name)} · ${escapeHtml(farm.location_name || 'Farm')}</div>
+          <div class="buyer-detail">${escapeHtml(item.available_quantity)} ${escapeHtml(farm.quantity_unit)} available · Destination: ${escapeHtml(farm.destination || 'not set')} · Farmer: ${escapeHtml(farm.farmer_name)}</div>
+          <div class="price-row"><span class="price-unit">Price not set by farmer</span>
+          ${orderAction}</div></div></article>`;
+      }).join('') || '<p class="section-subtitle">No shipments are currently en route.</p>';
+    } catch (error) {
+      showToast(`Could not load market: ${error.message}`);
+    }
+  }
+
+  function openOrder(farmId, maxQuantity) {
+    state.selectedFarmId = farmId;
+    document.getElementById('orderQuantity').max = maxQuantity;
+    document.getElementById('orderQuantity').value = Math.min(1, Number(maxQuantity));
+    openModal('preorderModal');
+  }
+
+  async function placeOrder() {
+    if (!state.access) return openAuth();
+    try {
+      const result = await apiRequest('/orders/', {
+        method: 'POST',
+        body: {
+          farm: state.selectedFarmId,
+          quantity: document.getElementById('orderQuantity').value,
+          delivery_point: document.getElementById('orderDeliveryPoint').value.trim()
+        }
+      });
+      closeModal('preorderModal');
+      showToast(`Pre-order ${result.order.id} placed. Price has not been quoted.`);
+      await loadAlerts();
+    } catch (error) {
+      showToast(`Pre-order failed: ${error.message}`);
+    }
+  }
+
+  async function loadAlerts() {
+    if (!state.access) return;
+    try {
+      const alerts = await loadWithCache('/alerts/', 'alerts');
+      document.getElementById('alertsList').innerHTML = alerts.map(item => `<div class="alert-item">
+        <div class="alert-dot-wrap"><div class="alert-dot ${item.severity === 'high' ? 'ad-danger' : item.severity === 'success' ? 'ad-success' : item.severity === 'warning' ? 'ad-warn' : 'ad-info'}"></div></div>
+        <div><div class="alert-msg">${escapeHtml(item.title)}: ${escapeHtml(item.message)}</div><div class="alert-time">${escapeHtml(formatDate(item.created_at))}</div></div></div>`).join('') || '<p class="section-subtitle" style="padding:1rem;">No alerts.</p>';
+      const count = document.querySelector('.alerts-head .badge-count');
+      if (count) count.textContent = alerts.length;
+      document.querySelectorAll('.stat-num')[2].textContent = alerts.filter(item => item.severity === 'high' || item.severity === 'warning').length;
+    } catch (error) {
+      showToast(`Could not load alerts: ${error.message}`);
+    }
+  }
+
+  async function loadTracking() {
+    const id = document.getElementById('trackingId').value.trim();
+    if (!id) return showToast('Enter a shipment ID.');
+    try {
+      const tracking = await apiRequest(`/shipments/${encodeURIComponent(id)}/tracking/`);
+      const location = tracking.vehicle_location
+        ? `GPS ${tracking.vehicle_location.lat}, ${tracking.vehicle_location.lon}` : 'Vehicle location unavailable';
+      document.getElementById('trackingResult').innerHTML = `<div class="weather-check-box"><div class="wcheck-text">
+        <strong>${escapeHtml(tracking.farm.crop_name)} · ${escapeHtml(tracking.status_display)}</strong>
+        ${escapeHtml(location)} · Scheduled ${escapeHtml(formatDate(tracking.scheduled_at))}</div></div>`;
+    } catch (error) {
+      document.getElementById('trackingResult').textContent = `Tracking unavailable: ${error.message}`;
+    }
+  }
+
+  async function createCooperative() {
+    try {
+      const result = await apiRequest('/cooperatives/', {
+        method: 'POST', body: {name: document.getElementById('cooperativeName').value.trim()}
+      });
+      showToast(`Cooperative created. ID: ${result.cooperative.id}`);
+      document.getElementById('cooperativeId').value = result.cooperative.id;
+      await loadCooperatives();
+    } catch (error) {
+      showToast(`Cooperative creation failed: ${error.message}`);
+    }
+  }
+
+  async function joinCooperative() {
+    const id = document.getElementById('cooperativeId').value.trim();
+    if (!id) return showToast('Enter a cooperative ID.');
+    try {
+      await apiRequest(`/cooperatives/${id}/join/`, {method: 'POST', body: {}});
+      showToast('You joined the cooperative.');
+      await loadCooperatives();
+    } catch (error) {
+      showToast(`Could not join cooperative: ${error.message}`);
+    }
+  }
+
+  async function loadCooperatives() {
+    if (!state.access) return;
+    try {
+      const cooperatives = await loadWithCache('/cooperatives/', 'cooperatives');
+      document.getElementById('cooperativeList').innerHTML = cooperatives.map(item =>
+        `<p>${escapeHtml(item.name)} · ID ${escapeHtml(item.id)} · ${item.members.length} members</p>`
+      ).join('');
+    } catch (error) {
+      showToast(`Could not load cooperatives: ${error.message}`);
+    }
+  }
+
+  async function simulateVoice() {
+    if (!state.access) return openAuth();
+    if (!navigator.mediaDevices || !window.MediaRecorder) {
+      showToast('Audio recording is not supported in this browser.');
+      return;
+    }
+    if (state.recording) {
+      state.recorder.stop();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      state.voiceChunks = [];
+      state.recorder = new MediaRecorder(stream);
+      state.recorder.ondataavailable = event => {
+        if (event.data.size) state.voiceChunks.push(event.data);
+      };
+      state.recorder.onstop = async () => {
+        stream.getTracks().forEach(track => track.stop());
+        state.recording = false;
+        document.getElementById('voiceButton').querySelector('span:last-child').textContent = 'Speak in Yoruba, Hausa, Igbo, or Pidgin';
+        const audio = new Blob(state.voiceChunks, {type: state.recorder.mimeType || 'audio/webm'});
+        const form = new FormData();
+        form.append('audio', audio, 'harvest.webm');
+        try {
+          const result = await apiRequest('/voice-transcribe/', {method: 'POST', body: form});
+          const parsed = result.parsed || {};
+          if (parsed.crop_name) {
+            const crop = document.getElementById('cropType');
+            crop.value = Array.from(crop.options).some(option => option.value === parsed.crop_name)
+              ? parsed.crop_name : 'Other';
+          }
+          if (parsed.location_name) document.getElementById('farmLocation').value = parsed.location_name;
+          if (parsed.harvest_date) document.getElementById('harvestDate').value = parsed.harvest_date;
+          if (parsed.quantity) document.getElementById('harvestQuantity').value = parsed.quantity;
+          showToast(`Heard: ${result.text}. Check the fields and add GPS coordinates.`);
+        } catch (error) {
+          showToast(`Voice transcription failed: ${error.message}`);
+        }
+      };
+      state.recorder.start();
+      state.recording = true;
+      document.getElementById('voiceButton').querySelector('span:last-child').textContent = 'Recording… tap again to finish';
+      showToast('Recording started. Tap again when you are done speaking.');
+    } catch (error) {
+      showToast(`Microphone unavailable: ${error.message}`);
+    }
+  }
+
+  async function refreshAll() {
+    updateSessionUi();
+    if (!state.access) {
+      clearPrivateViews();
+      return;
+    }
+    if (['farmer', 'cooperative'].includes(state.user.role)) await loadHarvests();
+    if (state.user.role === 'transporter') {
+      await loadVehicles();
+      await loadDriverJobs();
+    }
+    if (state.user.role === 'buyer') await loadMarketListings();
+    await loadAlerts();
+    if (state.user.role === 'cooperative') await loadCooperatives();
+  }
+
+  function initFadeIns() {
+    if (!('IntersectionObserver' in window)) {
+      document.querySelectorAll('.fade-in').forEach(element => element.classList.add('visible'));
+      return;
+    }
+    const observer = new IntersectionObserver(entries => entries.forEach((entry, index) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => entry.target.classList.add('visible'), index * 80);
+        observer.unobserve(entry.target);
+      }
+    }), {threshold: 0.1});
+    document.querySelectorAll('.fade-in:not(.visible)').forEach(element => observer.observe(element));
+  }
+
+  updateSessionUi();
+  clearPrivateViews();
+  refreshAll().catch(error => {
+    setApiStatus(false, 'API unreachable');
+    showToast(`API connection failed (${API_BASE}): ${error.message}`);
+  });
+  initFadeIns();
+  if ('serviceWorker' in navigator && location.protocol !== 'file:' && new URL(API_BASE).origin === location.origin) {
+    navigator.serviceWorker.register('/service-worker.js').catch(error => {
+      console.error('Offline shell could not be registered:', error);
+    });
+  }
+</script>
+</body>
+</html>

@@ -1,16 +1,16 @@
 ﻿volumes:
   db_data:
-    name: fortunefact_db_data
+    name: agrotech_db_data
   static_data:
-    name: fortunefact_static_data
+    name: agrotech_static_data
   media_data:
-    name: fortunefact_media_data
+    name: agrotech_media_data
   redis_data:
-    name: fortunefact_redis_data
+    name: agrotech_redis_data
   proxy_data:
-    name: fortunefact_proxy_data
+    name: agrotech_proxy_data
   letsencrypt:
-    name: fortunefact_letsencrypt
+    name: agrotech_letsencrypt
 
 services:
   db:
@@ -44,7 +44,7 @@ services:
     restart: unless-stopped
 
   app:
-    image: fortunefact
+    image: agrotech
     build:
       context: .
       dockerfile: Dockerfile
@@ -182,7 +182,7 @@ services:
         condition: service_healthy
 
   flower:
-    image: fortunefact-flower
+    image: agrotech-flower
     build:
       context: .
       dockerfile: Dockerfile

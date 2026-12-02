@@ -1,5 +1,12 @@
+# Local environment files
 .env
+.env.*
+!.env.example
+
+# Virtual environments
 env/
+venv/
+.venv/
 # OSX
 **/.DS_Store
 **/.AppleDouble
@@ -56,6 +63,11 @@ env/
 # Python
 **/*.py[cod]
 **/__pycache__
+**/.ruff_cache/
+
+# Local databases and uploaded media
+**/*.sqlite3
+**/media/
 
 # Node
 **/.yarn/

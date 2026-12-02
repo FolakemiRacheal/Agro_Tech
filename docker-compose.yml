@@ -1,16 +1,16 @@
 ﻿volumes:
 
   db_data:
-    name: fortunefact_db_data
+    name: agrotech_db_data
 
   static_data:
-    name: fortunefact_static_data
+    name: agrotech_static_data
 
   media_data:
-    name: fortunefact_media_data
+    name: agrotech_media_data
 
   redis_data:
-    name: fortunefact_redis_data
+    name: agrotech_redis_data
 
 services:
 
@@ -45,7 +45,7 @@ services:
 
   server:
     env_file: .env
-    image: fortunefact
+    image: agrotech
     build:
       context: .
       dockerfile: dev.Dockerfile
@@ -141,9 +141,33 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  celerybeat:
+    env_file: .env
+    build:
+      context: .
+      dockerfile: dev.Dockerfile
+    command: ["celery", "-A", "app", "beat", "--loglevel=info"]
+    volumes:
+      - .:/code/
+    environment:
+      PGHOST: ${APP_PGHOST:-db}
+      PGPORT: ${APP_PGPORT:-5432}
+      PGUSER: ${APP_PGUSER}
+      PGPASSWORD: ${APP_PGPASSWORD}
+      DB_NAME: ${APP_DB_NAME}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-}
+      CELERY_BROKER: redis://redis:6379/0
+      CELERY_BACKEND: redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
   flower:
     env_file: .env  
-    image: fortunefact-flower
+    image: agrotech-flower
     build:
       context: .
       dockerfile: dev.Dockerfile

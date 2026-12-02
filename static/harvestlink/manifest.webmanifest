@@ -1,0 +1,10 @@
+{
+  "name": "HarvestLink",
+  "short_name": "HarvestLink",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FAF5EF",
+  "theme_color": "#5C3A1E",
+  "description": "Weather-aware harvest and transport coordination."
+}

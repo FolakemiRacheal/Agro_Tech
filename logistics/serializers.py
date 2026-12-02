@@ -1,8 +1,10 @@
 ﻿from rest_framework import serializers
 from .models import Vehicle, Trip
+from farms.fields import GeoJSONPointField
 
 class VehicleSerializer(serializers.ModelSerializer):
     owner_name = serializers.CharField(source="owner.user.full_name", read_only=True)
+    current_location = GeoJSONPointField()
 
     class Meta:
         model = Vehicle
@@ -12,6 +14,11 @@ class VehicleSerializer(serializers.ModelSerializer):
         ]
 
         read_only_fields = ["id", "owner", "last_updated"]
+
+    def validate_max_capacity(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("Truck capacity must be greater than zero.")
+        return value
 
 class TripSerializer(serializers.ModelSerializer):
     crop_name = serializers.CharField(source="farm.crop_name", read_only=True)
@@ -26,4 +33,8 @@ class TripSerializer(serializers.ModelSerializer):
             "estimated_distance_km", "created_at", "updated_at",
         ]
 
-        read_only_fields = ["id", "weather_risk_score", "created_at", "updated_at"]
+        read_only_fields = [
+            "id", "farm", "vehicle", "weather_risk_score", "scheduled_at",
+            "started_at", "delivered_at", "estimated_distance_km",
+            "created_at", "updated_at",
+        ]

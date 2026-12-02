@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.contrib.gis.geos import Point
 from django.contrib.gis.measure import D
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework import permissions, viewsets, status
 from rest_framework.permissions import IsAuthenticated
@@ -12,6 +13,8 @@ from .models import Farm, WeatherReport
 from ums.models import Profile
 from .serializers import FarmSerializer, FarmDetailSerializer, WeatherReportSerializer, MyHarvestSerializer
 from .weather import get_weather_risk
+from .notifications import notify_profile
+from logistics.models import Vehicle
 
 
 class IsFarmerOwnerOrReadOnly(permissions.BasePermission):
@@ -34,7 +37,17 @@ class FarmViewSet(viewsets.ModelViewSet):
     filterset_fields = ["status", "crop_name"]
 
     def get_queryset(self):
-        return Farm.objects.select_related("farmer__user").all()
+        queryset = Farm.objects.select_related("farmer__user")
+        try:
+            profile = self.request.user.profile
+        except Profile.DoesNotExist:
+            return queryset.none()
+        if profile.role == Profile.FARMER:
+            return queryset.filter(farmer=profile)
+        if profile.role == Profile.COOPERATIVE:
+            member_ids = profile.owned_cooperatives.values_list("members__pk", flat=True)
+            return queryset.filter(farmer__in=member_ids).distinct()
+        return queryset.none()
 
     def perform_create(self, serializer):
         serializer.save(farmer=self.request.user.profile)
@@ -196,10 +209,23 @@ def weather_reports(request):
 
         report = serializer.save()
         nearby_negative_count = _count_nearby_negative_reports(report.location)
+        if nearby_negative_count >= 5:
+            nearby_vehicles = Vehicle.objects.filter(
+                current_location__distance_lte=(report.location, D(km=50)),
+                is_available=True,
+            ).select_related("owner__user")
+            for vehicle in nearby_vehicles:
+                notify_profile(
+                    vehicle.owner,
+                    "Weather risk near your route",
+                    f"{nearby_negative_count} local reports indicate rain or flooding near "
+                    f"{report.location_name or 'your route'}. Check conditions before dispatch.",
+                    severity="high",
+                )
         return Response(
             {
                 "success": True,
-                "message": _build_report_response_message(nearby_negative_count, report.weather),
+                "message": _build_report_response_message(nearby_negative_count),
                 "report": WeatherReportSerializer(report).data,
             },
             status=status.HTTP_201_CREATED,
@@ -242,12 +268,12 @@ def _count_nearby_negative_reports(location, radius_km=50, hours=6):
     count = WeatherReport.objects.filter(
         location__distance_lte=(location, D(km=radius_km)),
         reported_at__gte=cutoff,
-        weather__in=["rain", "flood", "storm"],
-    ).count()
+    ).filter(Q(weather__in=["rain", "flood", "storm"]) | Q(road_status="blocked"))
+    count = count.values("farmer_id").distinct().count()
     return count
 
 
-def _build_report_response_message(nearby_count, condition):
+def _build_report_response_message(nearby_count):
     if nearby_count >= 5:
         return (
             f"⚠️ Report submitted! {nearby_count} farmers in your area have reported "

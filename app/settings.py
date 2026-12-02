@@ -10,14 +10,14 @@ def get_required(name):
     except KeyError:
         raise RuntimeError(f"Missing {name} environment variable!")
 
-APP_NAME_DEFAULT = os.getenv("APP_NAME", "FortuneFact")
+APP_NAME_DEFAULT = os.getenv("APP_NAME", "Agrotech")
 APP_NAME_HTML_DEFAULT = os.getenv(
     "APP_NAME_HTML",
-    "<b>FortuneFact </b>",
+    "<b>Agrotech </b>",
 )
 APP_DES_DEFAULT = os.getenv(
     "APP_DES",
-    "FortuneFact",
+    "Agrotech",
 )
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -83,7 +83,6 @@ MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",  
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
-    "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -115,6 +114,11 @@ TEMPLATES = [
 TOMORROW_IO_API_KEY = os.environ.get("TOMORROW_IO_API_KEY", "")
 NIMET_API_KEY = os.environ.get("NIMET_API_KEY", "")
 OPENWEATHER_API_KEY = os.environ.get("OPENWEATHER_API_KEY", "")
+NIMET_API_URL = os.environ.get("NIMET_API_URL", "")
+TERMII_API_KEY = os.environ.get("TERMII_API_KEY", "")
+TERMII_SENDER_ID = os.environ.get("TERMII_SENDER_ID", "HarvestLink")
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
+USSD_CALLBACK_TOKEN = os.environ.get("USSD_CALLBACK_TOKEN", "")
 
 
 WSGI_APPLICATION = "app.wsgi.application"
@@ -205,7 +209,7 @@ ACCOUNT_AUTHENTICATION_METHOD = "email"
 ACCOUNT_EMAIL_REQUIRED = True
 ACCOUNT_EMAIL_VERIFICATION = "none"
 ACCOUNT_USERNAME_REQUIRED = False
-ACCOUNT_EMAIL_SUBJECT_PREFIX = "FortuneFact"
+ACCOUNT_EMAIL_SUBJECT_PREFIX = "Agrotech"
 LOGIN_REDIRECT_URL = "/"
 ACCOUNT_LOGOUT_ON_GET = True
 LOGIN_URL = "dashboard:login"
@@ -213,6 +217,8 @@ LOGIN_URL = "dashboard:login"
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
+    "http://localhost:5500",
+    "http://127.0.0.1:5500",
 ]
 
 CSRF_TRUSTED_ORIGINS = [
@@ -223,8 +229,8 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "FORTUNEFACT E-Commerce API",
-    "DESCRIPTION": "API for FORTUNEFACT E-Commerce Platform",
+    "TITLE": "AGROTECH E-Commerce API",
+    "DESCRIPTION": "API for AGROTECH E-Commerce Platform",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
@@ -267,6 +273,13 @@ CELERY_TASK_ALWAYS_EAGER = False
 
 CELERY_TASK_ROUTES = {
 
+}
+
+CELERY_BEAT_SCHEDULE = {
+    "refresh-active-harvest-weather-every-six-hours": {
+        "task": "farms.tasks.refresh_active_harvest_weather",
+        "schedule": 6 * 60 * 60,
+    },
 }
 
 DJANGO_HTTP_ENABLED = DEBUG

@@ -49,6 +49,8 @@ class User(AbstractBaseUser, PermissionsMixin):
         FARMER = "farmer", "Farmer"
         TRANSPORTER = "transporter", "Transporter"
         BUYER = "buyer", "Buyer"
+        LABORER = "laborer", "Laborer"
+        COOPERATIVE = "cooperative", "Cooperative"
         ADMIN = "admin", "Admin"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -98,11 +100,15 @@ class Profile(models.Model):
     FARMER = "farmer"
     TRANSPORTER = "transporter"
     BUYER = "buyer"
+    LABORER = "laborer"
+    COOPERATIVE = "cooperative"
 
     ROLE_CHOICES = [
         (FARMER, "Farmer"),
         (TRANSPORTER, "Transporter"),
         (BUYER, "Buyer"),
+        (LABORER, "Laborer"),
+        (COOPERATIVE, "Cooperative"),
     ]
 
     user = models.OneToOneField(
